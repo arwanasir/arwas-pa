@@ -36,6 +36,10 @@ export class ReminderStore {
   due(now: number): Reminder[] {
     return (this.db.prepare("SELECT * FROM reminders WHERE status = 'active' AND due_at <= ? ORDER BY due_at").all(now) as unknown as Row[]).map(toReminder);
   }
+  /** Waiting reminders due in [from, to). */
+  dueBetween(from: number, to: number): Reminder[] {
+    return (this.db.prepare("SELECT * FROM reminders WHERE status = 'active' AND due_at >= ? AND due_at < ? ORDER BY due_at").all(from, to) as unknown as Row[]).map(toReminder);
+  }
   update(id: number, text: string, dueAt: number, recurrence: Recurrence | null): void {
     this.db
       .prepare("UPDATE reminders SET text = ?, due_at = ?, recurrence = ?, status = 'active' WHERE id = ?")

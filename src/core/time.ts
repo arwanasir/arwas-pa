@@ -80,7 +80,7 @@ export interface Period {
   label: string;
 }
 
-const startOfDay = (ms: number, tz: string): number => {
+export const startOfDay = (ms: number, tz: string): number => {
   const p = localParts(ms, tz);
   return zonedToUtc(p.year, p.month, p.day, 0, 0, tz);
 };

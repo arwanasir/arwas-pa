@@ -40,6 +40,10 @@ export class TaskStore {
   listOverdue(now: number): Task[] {
     return this.db.prepare("SELECT * FROM tasks WHERE status = 'open' AND due_at IS NOT NULL AND due_at < ? ORDER BY due_at").all(now) as unknown as Task[];
   }
+  /** Open tasks with a deadline in [from, to). */
+  dueBetween(from: number, to: number): Task[] {
+    return this.db.prepare("SELECT * FROM tasks WHERE status = 'open' AND due_at >= ? AND due_at < ? ORDER BY due_at").all(from, to) as unknown as Task[];
+  }
   listDone(limit = 10): Task[] {
     return this.db.prepare("SELECT * FROM tasks WHERE status = 'done' ORDER BY completed_at DESC LIMIT ?").all(limit) as unknown as Task[];
   }

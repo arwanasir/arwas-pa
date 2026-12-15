@@ -161,14 +161,16 @@ describe("heartbeat", () => {
   it("fires both due reminders and task notices", async () => {
     const { runScheduledJobs } = await import("../src/core/jobs.js");
     const { TaskStore } = await import("../src/modules/tasks/store.js");
+    const { BriefingStore } = await import("../src/modules/briefing/store.js");
+    const { InlineKeyboard } = await import("grammy");
     const db = openDb(":memory:");
     const reminders = new ReminderStore(db);
     const tasks = new TaskStore(db);
     reminders.create("Water", NOW - 60_000, null, NOW - 120_000);
     tasks.create("Report", "work", NOW + 3 * 3_600_000, NOW - 2 * 86_400_000);
     const sent: string[] = [];
-    const out = await runScheduledJobs({ reminders, tasks, now: () => NOW, tz: TZ, send: async (h) => { sent.push(h); } });
-    expect(out).toEqual({ reminders: 1, taskNotices: 1 });
+    const out = await runScheduledJobs({ reminders, tasks, now: () => NOW, tz: TZ, send: async (h) => { sent.push(h); }, briefing: { store: new BriefingStore(db), build: () => "x", keyboard: () => new InlineKeyboard() } });
+    expect(out).toEqual({ reminders: 1, taskNotices: 1, briefing: false });
     expect(sent).toHaveLength(2);
   });
 });
