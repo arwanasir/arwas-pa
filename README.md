@@ -42,6 +42,7 @@ Requires Node 22.13+ (uses the built-in SQLite, so no database server to install
 | `OWNER_ID` | yes | Your Telegram user id. Only you can control the bot; business connections from others are ignored. |
 | `DB_PATH` | no | SQLite file path (default `./data/assistant.db`) |
 | `LOG_LEVEL` | no | debug / info / warn / error |
+| `TIMEZONE` | no | IANA time zone, e.g. `Africa/Addis_Ababa` (defaults to this computer's) |
 
 `.env` and `data/` are git-ignored.
 
@@ -57,10 +58,27 @@ Requires Node 22.13+ (uses the built-in SQLite, so no database server to install
 | `/mode all\|selected` | Reply to everyone except excluded, or only to chats you include |
 | `/chats` | Buttons to exclude / include / reset recent private chats |
 | `/groups` | Buttons to allow / block the groups I have seen (or send `/allowhere` / `/blockhere` inside a group) |
+| `/missed` | Who wrote while you were away (or during your last time away), with links to open each chat and a "Handled" button |
+| `/tag` | Tap a chat to cycle its category: personal / work / other (used in the summary) |
 | `/groupcooldown <minutes>` | Minimum gap between replies in one group (default 30) |
 
 Auto-reply rules: private chats only (never groups/channels), never to bots, never while you're online,
 never in excluded chats, at most once per cooldown per chat, and not in a chat where you wrote in the last 30 minutes.
+
+## Away tracking and welcome-back summary
+
+An "away session" starts when your status leaves *online* and ends when you go back online
+(by command, or automatically when a timed status like `/studying 2h` runs out; checked every 30 seconds).
+While away, every private message to you (even ones that did not get an auto-reply because of the cooldown) and every
+mention of you in an allowed group is counted. When the session ends you get:
+
+> Welcome back, Arwa! You were away for 2h 10m and received 7 messages in 5 conversations. 3 personal, 2 work-related, 2 other. ⚠️ 2 conversations may need your attention.
+
+A button shows the conversations (name, count, last time) with a link to open the original chat. Press ✅ to mark one handled.
+"Needs attention" means: not yet handled and either a group mention, a work chat, or 3+ messages.
+
+**Privacy:** only counts, times and chat ids are stored, never message text. That also means the bot cannot show you the
+messages themselves; use the link to read them in Telegram. The bot never sends anything beyond the configured auto-replies.
 
 ## Groups
 
@@ -83,6 +101,8 @@ src/
     decide.ts         pure "should I reply?" function (heavily tested)
     store.ts          database access
     business.ts       handles one incoming business message
+    group.ts          handles @mentions in allowed groups
+  modules/away/       away sessions, per-chat counts, summary text
 tests/                vitest
 ```
 New features become new folders under `src/modules/` with their own tables added as a migration in `core/db.ts`.
@@ -105,7 +125,7 @@ Deployment guide will be extended once more features land.
 ## Roadmap
 
 1. ✅ Availability statuses + auto-replies (this branch)
-2. Away-message tracking + welcome-back summary
+2. ✅ Away-message tracking + welcome-back summary
 3. Reminders, tasks, notes, journal, daily briefing
 4. Natural-language understanding (rule-based first, optional pluggable AI provider)
 5. Focus mode, birthdays, website monitoring, scheduled messages, message assistant, smart search

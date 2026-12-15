@@ -6,6 +6,7 @@ export interface IncomingBusinessMessage {
   businessConnectionId: string;
   chat: { id: number; type: string; first_name?: string; last_name?: string; username?: string; title?: string };
   from?: { id: number; is_bot: boolean };
+  messageId?: number;
 }
 
 export interface BusinessDeps {
@@ -13,6 +14,8 @@ export interface BusinessDeps {
   ownerId: number;
   now: () => number;
   sendReply: (connectionId: string, chatId: number, text: string) => Promise<void>;
+  /** Called for every message from someone else while Arwa is away (counts only, no text). */
+  track?: (chatId: number, kind: "private", messageId: number | null) => void;
 }
 
 export type Outcome = { replied: boolean; reason?: string };
@@ -41,6 +44,9 @@ export async function handleBusinessMessage(msg: IncomingBusinessMessage, d: Bus
   }
 
   const state = store.getState(now);
+  if (msg.chat.type === "private" && !(msg.from?.is_bot ?? false) && state.status !== "online") {
+    d.track?.(chatId, "private", msg.messageId ?? null);
+  }
   const decision = decideAutoReply({
     now,
     autoReplyEnabled: store.isAutoReplyEnabled(),

@@ -16,6 +16,8 @@ export interface GroupDeps {
   ownerId: number;
   now: () => number;
   sendReply: (chatId: number, text: string, replyToMessageId: number) => Promise<void>;
+  /** Called when someone addresses Arwa in an allowed group while she is away (counts only). */
+  track?: (chatId: number, kind: "group", messageId: number) => void;
 }
 
 export function isAddressedToOwner(m: IncomingGroupMessage, ownerId: number, ownerUsername: string | null): boolean {
@@ -44,6 +46,10 @@ export async function handleGroupMessage(m: IncomingGroupMessage, d: GroupDeps):
   }
 
   const state = store.getState(now);
+  const addressed = isAddressedToOwner(m, d.ownerId, store.getOwnerUsername());
+  if (addressed && !(m.from?.is_bot ?? false) && state.status !== "online" && store.isGroupAllowed(chatId)) {
+    d.track?.(chatId, "group", m.messageId);
+  }
   const decision = decideAutoReply({
     now,
     autoReplyEnabled: store.isAutoReplyEnabled(),
@@ -59,7 +65,7 @@ export async function handleGroupMessage(m: IncomingGroupMessage, d: GroupDeps):
     cooldownMs: store.getGroupCooldownMs(),
     ownerActiveWindowMs: store.ownerActiveWindowMs,
     groupAllowed: store.isGroupAllowed(chatId),
-    addressedToOwner: isAddressedToOwner(m, d.ownerId, store.getOwnerUsername()),
+    addressedToOwner: addressed,
   });
   if (!decision.reply) return { replied: false, reason: decision.reason };
 

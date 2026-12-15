@@ -2,6 +2,8 @@ export interface Config {
   botToken: string;
   ownerId: number;
   dbPath: string;
+  /** IANA time zone used to show times and (later) schedule reminders, e.g. Africa/Addis_Ababa */
+  timezone: string;
   logLevel: "debug" | "info" | "warn" | "error";
 }
 
@@ -16,6 +18,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     botToken,
     ownerId: Number(ownerRaw),
+    timezone: env.TIMEZONE?.trim() || Intl.DateTimeFormat().resolvedOptions().timeZone,
     dbPath: env.DB_PATH?.trim() || "./data/assistant.db",
     logLevel: ["debug", "info", "warn", "error"].includes(level) ? level : "info",
   };
