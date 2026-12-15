@@ -3,7 +3,7 @@
 A personal assistant that lives in Telegram and works on your real account through
 Telegram's official **Business Chatbot** feature.
 
-> Status: availability, away summary, reminders and tasks are done. Notes, journal, briefing and more are planned (see Roadmap).
+> Status: availability, away summary, reminders, tasks, notes and journal are done. Briefing and more are planned (see Roadmap).
 
 ## How it connects to your personal account
 
@@ -66,10 +66,28 @@ Requires Node 22.13+ (uses the built-in SQLite, so no database server to install
 | `/task <what, by when, #category>` | Add a task, or just write `add task finish the report by friday 5pm #work` |
 | `/tasks`, `/tasks work`, `/tasks done`, `/tasks categories`, `/overdue` | Pending tasks (overdue first, grouped by category), one category, completed, category list, overdue only |
 | `/done <id>`, `/taskedit <id> <changes>` | Complete or edit (`/taskedit 3 by monday #school`, `/taskedit 3 nodue`) |
+| `/note <text #category>` | Save a note, or write `remember that I want to learn Redis Streams` / `save this idea for my next project` |
+| `/notes`, `/notes #work`, `/notes last week`, `/notes redis streams`, `/notes categories` | List, filter by category / date, or search notes. Combine them: `/notes #ideas last month backend` |
+| `/noteedit <id> <new text #category>` | Edit a note (only `#category` changes just the category) |
+| `/journal <thought>`, `/journal on`, `/journal off` | Add an entry; or turn on journal mode, where everything you write is saved |
+| `/entries`, `/entries yesterday`, `/entries redis` | Read or search journal entries |
 | `/groupcooldown <minutes>` | Minimum gap between replies in one group (default 30) |
 
 Auto-reply rules: private chats only (never groups/channels), never to bots, never while you're online,
 never in excluded chats, at most once per cooldown per chat, and not in a chat where you wrote in the last 30 minutes.
+
+## Notes and journal
+
+Notes are for facts and ideas (category with `#tag`, default "general"); the journal is for thoughts, stored with a timestamp.
+Both are searchable with SQLite full-text search (FTS5) including word stems: "learning" finds "learn", "books I wanted to read" finds your reading list.
+Search tries "all words" first and falls back to "any word". Date words work in /notes and /entries: today, yesterday, this week,
+last week, this month, last month, past 7 days. Deleting always asks for confirmation.
+In **journal mode** (`/journal on`) every plain message you send is saved as an entry, except commands and
+sentences that are reminders, tasks or notes. Turn it off with `/journal off`.
+
+**Privacy:** unlike the message-tracking features, notes and journal entries are stored as text, because you asked me to keep them.
+They sit unencrypted in the SQLite file (`DB_PATH`), so keep that file private (it is git-ignored) and use disk encryption
+(BitLocker) on the machine that hosts the bot.
 
 ## Tasks
 
@@ -132,6 +150,8 @@ src/
     store.ts          database access
     business.ts       handles one incoming business message
     group.ts          handles @mentions in allowed groups
+  modules/notes/, journal/  storage, FTS search, commands
+  core/fts.ts         turns free text into safe full-text queries
   modules/tasks/      task parsing, storage, deadline notices, commands
   core/jobs.ts        the 30-second heartbeat (reminders + task notices)
   modules/reminders/  natural-language parsing, recurrence, storage, scheduler, commands
@@ -161,6 +181,7 @@ Deployment guide will be extended once more features land.
 2. ✅ Away-message tracking + welcome-back summary
 3. ✅ Reminders
 4. ✅ Tasks
-5. Notes, journal, daily briefing
+5. ✅ Notes and journal (with search)
+5b. Daily briefing
 6. Natural-language understanding (rule-based first, optional pluggable AI provider)
 7. Focus mode, birthdays, website monitoring, scheduled messages, message assistant, smart search

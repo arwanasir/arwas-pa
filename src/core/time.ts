@@ -73,3 +73,45 @@ export function formatWhen(ms: number, now: number, tz: string): string {
   const year = p.year !== today.year ? ` ${p.year}` : "";
   return `${WEEKDAYS[p.weekday]} ${p.day} ${MONTHS[p.month - 1]}${year} at ${t}`;
 }
+
+export interface Period {
+  from: number;
+  to: number;
+  label: string;
+}
+
+const startOfDay = (ms: number, tz: string): number => {
+  const p = localParts(ms, tz);
+  return zonedToUtc(p.year, p.month, p.day, 0, 0, tz);
+};
+
+/**
+ * Finds a period word in free text ("last week", "yesterday", "past 5 days"...).
+ * Returns the time range and the text without that phrase, or null if none was found.
+ */
+export function extractPeriod(input: string, now: number, tz: string): (Period & { rest: string }) | null {
+  const today = startOfDay(now, tz);
+  const wd = localParts(now, tz).weekday;
+  const monday = addLocalDays(today, -((wd + 6) % 7), tz);
+  const p = localParts(now, tz);
+  const firstOfMonth = zonedToUtc(p.year, p.month, 1, 0, 0, tz);
+  const firstOfLastMonth = zonedToUtc(p.month === 1 ? p.year - 1 : p.year, p.month === 1 ? 12 : p.month - 1, 1, 0, 0, tz);
+  const table: [RegExp, () => Omit<Period, "label"> & { label: string }][] = [
+    [/\blast\s+week\b/i, () => ({ from: addLocalDays(monday, -7, tz), to: monday, label: "last week" })],
+    [/\bthis\s+week\b/i, () => ({ from: monday, to: now + 1, label: "this week" })],
+    [/\blast\s+month\b/i, () => ({ from: firstOfLastMonth, to: firstOfMonth, label: "last month" })],
+    [/\bthis\s+month\b/i, () => ({ from: firstOfMonth, to: now + 1, label: "this month" })],
+    [/\byesterday\b/i, () => ({ from: addLocalDays(today, -1, tz), to: today, label: "yesterday" })],
+    [/\btoday\b/i, () => ({ from: today, to: now + 1, label: "today" })],
+  ];
+  for (const [re, make] of table) {
+    const m = input.match(re);
+    if (m) return { ...make(), rest: (input.slice(0, m.index!) + " " + input.slice(m.index! + m[0].length)).replace(/\s+/g, " ").trim() };
+  }
+  const m = input.match(/\b(?:past|last)\s+(\d{1,3})\s+days?\b/i);
+  if (m) {
+    const n = Number(m[1]);
+    return { from: addLocalDays(today, -n, tz), to: now + 1, label: `the past ${n} days`, rest: (input.slice(0, m.index!) + " " + input.slice(m.index! + m[0].length)).replace(/\s+/g, " ").trim() };
+  }
+  return null;
+}
