@@ -1,7 +1,9 @@
 import { Bot, InlineKeyboard, type Api } from "grammy";
 import { ReminderStore } from "./modules/reminders/store.js";
 import { registerReminderCommands } from "./modules/reminders/commands.js";
-import { fireDueReminders } from "./modules/reminders/scheduler.js";
+import { runScheduledJobs } from "./core/jobs.js";
+import { TaskStore } from "./modules/tasks/store.js";
+import { registerTaskCommands } from "./modules/tasks/commands.js";
 import { AwayStore, type AwaySession } from "./modules/away/store.js";
 import { CATEGORY_LABEL, formatChatList, formatSummary } from "./modules/away/summary.js";
 import type { Config } from "./core/config.js";
@@ -18,6 +20,7 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
   const store = new AvailabilityStore(db);
   const away = new AwayStore(db, store);
   const reminders = new ReminderStore(db);
+  const tasks = new TaskStore(db);
   const now = () => Date.now();
 
   // ---- Welcome-back summary ----
@@ -30,6 +33,15 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
   const tick = async (api: Api): Promise<void> => {
     const closed = away.sync(now());
     if (closed) await sendSummary(api, closed);
+    await runScheduledJobs({
+      reminders,
+      tasks,
+      now,
+      tz: config.timezone,
+      send: async (html, keyboard) => {
+        await api.sendMessage(config.ownerId, html, { parse_mode: "HTML", reply_markup: keyboard });
+      },
+    });
   };
 
   const listView = (sessionId: number) => {
@@ -186,7 +198,7 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
         "/status — see where things stand\n/autoreply on|off — instant kill switch\n" +
         "/setmsg <status> <text> — customise a reply\n/resetmsg <status>\n" +
         "/cooldown <minutes> — how often one chat may get an auto-reply\n" +
-        "/mode all|selected — who gets replies\n/remind <when and what> — or just write: remind me tomorrow at 10 AM to ...\n/reminders — see, complete or delete reminders\n/chats — choose which private chats get replies\n/missed — who wrote while you were away\n/tag — mark chats as personal / work / other\n/groups — choose which groups get replies (or send /allowhere inside a group)\n/groupcooldown <minutes>\n\n" +
+        "/mode all|selected — who gets replies\n/remind <when and what> — or just write: remind me tomorrow at 10 AM to ...\n/reminders — see, complete or delete reminders\n/task <what, by when, #category> — or write: add task finish the report by friday #work\n/tasks [category|done|categories] · /overdue · /done <id>\n/chats — choose which private chats get replies\n/missed — who wrote while you were away\n/tag — mark chats as personal / work / other\n/groups — choose which groups get replies (or send /allowhere inside a group)\n/groupcooldown <minutes>\n\n" +
         "More features are coming soon.",
       { parse_mode: "Markdown" },
     ),
@@ -323,6 +335,7 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
     await ctx.answerCallbackQuery("Saved");
   });
 
+  registerTaskCommands(owner, { store: tasks, now, tz: config.timezone });
   registerReminderCommands(owner, { store: reminders, now, tz: config.timezone });
 
   bot.catch((err) => logger.error("Unhandled bot error", err.message));

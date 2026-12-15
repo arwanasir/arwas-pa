@@ -79,6 +79,20 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX idx_reminders_due ON reminders (status, due_at);
   `,
+  // 5: tasks
+  `
+  CREATE TABLE tasks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'general',
+    due_at INTEGER,
+    status TEXT NOT NULL CHECK (status IN ('open','done')),
+    created_at INTEGER NOT NULL,
+    completed_at INTEGER,
+    notified INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX idx_tasks_status ON tasks (status, due_at);
+  `,
 ];
 
 export function openDb(path: string): Db {
