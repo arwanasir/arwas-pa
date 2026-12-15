@@ -3,7 +3,7 @@
 A personal assistant that lives in Telegram and works on your real account through
 Telegram's official **Business Chatbot** feature.
 
-> Status: Milestone 1 (availability + auto-replies). Reminders, tasks, notes, etc. are planned (see Roadmap).
+> Status: availability, away summary, reminders and tasks are done. Notes, journal, briefing and more are planned (see Roadmap).
 
 ## How it connects to your personal account
 
@@ -63,10 +63,21 @@ Requires Node 22.13+ (uses the built-in SQLite, so no database server to install
 | `/remind <when and what>` | Create a reminder. You can also just write a sentence: `remind me tomorrow at 10 AM to submit my internship report` |
 | `/reminders` | List open reminders with ✅ complete and 🗑 delete buttons (delete asks to confirm) |
 | `/remedit <id> <new time and/or wording>` | Edit a reminder, e.g. `/remedit 3 friday 5pm` |
+| `/task <what, by when, #category>` | Add a task, or just write `add task finish the report by friday 5pm #work` |
+| `/tasks`, `/tasks work`, `/tasks done`, `/tasks categories`, `/overdue` | Pending tasks (overdue first, grouped by category), one category, completed, category list, overdue only |
+| `/done <id>`, `/taskedit <id> <changes>` | Complete or edit (`/taskedit 3 by monday #school`, `/taskedit 3 nodue`) |
 | `/groupcooldown <minutes>` | Minimum gap between replies in one group (default 30) |
 
 Auto-reply rules: private chats only (never groups/channels), never to bots, never while you're online,
 never in excluded chats, at most once per cooldown per chat, and not in a chat where you wrote in the last 30 minutes.
+
+## Tasks
+
+`add task finish the internship report by friday 5pm #work` creates a task with a deadline and the category "work".
+Without a #category it goes to "general"; without a date there is no deadline. A date without a time means 18:00.
+Lists show overdue tasks first (🔴), then each category. Buttons on the list complete (✅) or delete (🗑, with confirmation).
+Deadline notices: one message when a task is due within 24 hours (not sent if you set a deadline that is already that close)
+and one when the deadline arrives, each with ✅ Done and ➡️ +1 day buttons. Each notice is sent at most once.
 
 ## Reminders
 
@@ -121,6 +132,8 @@ src/
     store.ts          database access
     business.ts       handles one incoming business message
     group.ts          handles @mentions in allowed groups
+  modules/tasks/      task parsing, storage, deadline notices, commands
+  core/jobs.ts        the 30-second heartbeat (reminders + task notices)
   modules/reminders/  natural-language parsing, recurrence, storage, scheduler, commands
   modules/away/       away sessions, per-chat counts, summary text
 tests/                vitest
@@ -146,6 +159,8 @@ Deployment guide will be extended once more features land.
 
 1. ✅ Availability statuses + auto-replies (this branch)
 2. ✅ Away-message tracking + welcome-back summary
-3. Reminders, tasks, notes, journal, daily briefing
-4. Natural-language understanding (rule-based first, optional pluggable AI provider)
-5. Focus mode, birthdays, website monitoring, scheduled messages, message assistant, smart search
+3. ✅ Reminders
+4. ✅ Tasks
+5. Notes, journal, daily briefing
+6. Natural-language understanding (rule-based first, optional pluggable AI provider)
+7. Focus mode, birthdays, website monitoring, scheduled messages, message assistant, smart search
