@@ -47,6 +47,12 @@ const PAGES: Record<string, { label: string; text: string }> = {
       "<b>Focus mode</b>\n/focus 25m physics starts a session (default 25 minutes). I set you to busy so your auto-reply tells people you are focusing, and tell you when time is up.\n" +
       "Add <code>quiet</code> to keep your status as it is: <code>/focus 1h thesis quiet</code>\n/focus (time left) · /focus stop · /focus stats\nSay: <i>focus for 45 minutes</i>, <i>stop focus</i>",
   },
+  monitor: {
+    label: "🌐 Websites",
+    text:
+      "<b>Website monitoring</b>\n/monitor add example.com (checks every 5 minutes)\n/monitor add https://myblog.com every 10m My blog\n/monitors to see them, pause, resume, check now or remove\n" +
+      "I message you when a site goes down (after 2 failed checks in a row) and when it is back.\nSay: <i>monitor example.com</i>, <i>are my websites up?</i>",
+  },
   briefing: {
     label: "☀️ Briefing",
     text: "<b>Daily briefing</b>\n/briefing for settings (time and sections), /briefing on|off, /briefing now\nSay: <i>what's my day look like?</i>",

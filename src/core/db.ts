@@ -145,6 +145,21 @@ const MIGRATIONS: string[] = [
     status_since INTEGER                          -- set when this session changed your status to busy
   );
   CREATE INDEX idx_focus_started ON focus_sessions(started_at);
+  `,  // 9: website monitors
+  `
+  CREATE TABLE monitors (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    url TEXT NOT NULL,
+    interval_min INTEGER NOT NULL DEFAULT 5,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    state TEXT NOT NULL DEFAULT 'unknown',   -- unknown | up | down
+    fail_count INTEGER NOT NULL DEFAULT 0,
+    last_checked INTEGER,
+    last_change INTEGER,
+    last_detail TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL
+  );
   `,
 ];
 

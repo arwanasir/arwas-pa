@@ -37,6 +37,12 @@ export function detectIntent(raw: string): Intent | null {
 
   if (/^(help|menu|what can you do|what do you do|who are you|show me the menu)$/.test(t)) return { kind: "command", command: "/help" };
 
+  // --- website monitoring ---
+  // uses the original text: web addresses are case-sensitive
+  const mon = raw.trim().replace(/[!?]+$/, "").match(/^(?:please )?(?:monitor|watch|keep an eye on)\s+(?:my (?:website|site)\s+)?(\S+\.\S+|https?:\/\/\S+)(.*)$/i);
+  if (mon) return { kind: "command", command: `/monitor add ${mon[1]}${mon[2] ?? ""}`.trimEnd() };
+  if (/^(are|is) (my )?(websites?|sites?) (up|down|ok|working)( right now)?$|^(show|list|see) (my )?(websites?|monitors|sites)$|^website status$/.test(t)) return { kind: "command", command: "/monitors" };
+
   // --- focus mode ---
   if (/^(stop|end|cancel|finish) (my )?(focus|pomodoro)( session| mode)?$|^i'?m done focusing$/.test(t)) return { kind: "command", command: "/focus stop" };
   if (/^(focus|pomodoro)( stats| statistics)$|^(how much|how long) (did i|have i) (focus|focused)( today| this week)?$/.test(t)) return { kind: "command", command: "/focus stats" };

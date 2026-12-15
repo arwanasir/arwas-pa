@@ -25,6 +25,7 @@ async function main(): Promise<void> {
 
   await bot.api.setMyCommands([
     { command: "help", description: "Menu and help" },
+    { command: "monitors", description: "Websites I watch" },
     { command: "focus", description: "Start a focus session" },
     { command: "status", description: "Show availability" },
     { command: "online", description: "Go online" },
