@@ -61,6 +61,14 @@ const PAGES: Record<string, { label: string; text: string }> = {
       "/scheduled to see or cancel them.\n" +
       "Telegram only lets me send in chats where the person wrote to you in the last 24 hours. If a send fails I message you the text.",
   },
+  messages: {
+    label: "💬 Messages",
+    text:
+      "<b>Message helper</b>\nForward me a message and tap what you want: explain, translate, suggest a reply, or rewrite in another tone.\n" +
+      "Or reply to a message with /explain, /translate Arabic:, /reply, /rewrite formal. Or type the text after the command.\n" +
+      "/translate alone turns English into Arabic and anything else into English. /lang Arabic fixes one language, /lang auto goes back.\n" +
+      "I only look at messages you give me, I never send replies for you, and I forget forwarded texts after an hour. Needs an AI helper (see the README).",
+  },
   briefing: {
     label: "☀️ Briefing",
     text: "<b>Daily briefing</b>\n/briefing for settings (time and sections), /briefing on|off, /briefing now\nSay: <i>what's my day look like?</i>",

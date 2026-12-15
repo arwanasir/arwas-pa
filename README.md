@@ -43,6 +43,7 @@ Requires Node 22.13+ (uses the built-in SQLite, so no database server to install
 | `DB_PATH` | no | SQLite file path (default `./data/assistant.db`) |
 | `LOG_LEVEL` | no | debug / info / warn / error |
 | `ASSISTANT_NAME` | no | What the assistant calls itself (default `Nova`) |
+| `AI_PROVIDER`, `AI_MODEL`, `AI_BASE_URL`, `AI_API_KEY`, `AI_CLOUD_OK` | no | Optional AI helper for the message assistant (default none). See "Message assistant". |
 | `TIMEZONE` | no | IANA time zone, e.g. `Africa/Addis_Ababa` (defaults to this computer's) |
 
 `.env` and `data/` are git-ignored.
@@ -70,6 +71,7 @@ Requires Node 22.13+ (uses the built-in SQLite, so no database server to install
 | `/note <text #category>` | Save a note, or write `remember that I want to learn Redis Streams` / `save this idea for my next project` |
 | `/notes`, `/notes #work`, `/notes last week`, `/notes redis streams`, `/notes categories` | List, filter by category / date, or search notes. Combine them: `/notes #ideas last month backend` |
 | `/pin <id>`, `/unpin <id>` | Mark a note important: pinned notes appear in your daily briefing (notes tagged `#important` are pinned automatically) |
+| `/explain`, `/translate [lang:]`, `/reply [hint]`, `/rewrite <tone>`, `/lang <language>` | Message assistant: forward a message or reply to one (see below) |
 | `/schedule <when> to <name>: <text>`, `/scheduled` | Schedule a message from your account (needs your approval, see below) |
 | `/monitor add example.com`, `/monitors`, `/monitor remove <id>` | Website monitoring (see below) |
 | `/focus 25m physics`, `/focus stop`, `/focus stats` | Focus mode (see below) |
@@ -116,8 +118,34 @@ You do not have to use commands. Plain sentences work, using simple built-in rul
 Status changes only match when the whole sentence is a status request, so "I'm working on my thesis tonight" is **not** treated as a status change.
 Sentences it doesn't understand are ignored (or saved, if journal mode is on). It never guesses and never sends anything to other people.
 
-**AI:** nothing needs it. `modules/assistant/ai.ts` defines a pluggable `AiProvider` (default `none`) that later features such as the message assistant can use.
+**AI:** only the message assistant needs it (see "Message assistant"). `modules/assistant/ai.ts` defines a pluggable `AiProvider` (default `none`, or Ollama / any OpenAI-compatible service that you set up yourself).
 I will ask you before adding any paid or hosted AI service.
+
+## Message assistant (needs an AI helper)
+
+Forward me a message and tap what you want, or reply to a message with a command:
+
+| | |
+|---|---|
+| 📖 Explain, `/explain` | What it means, what the sender wants, whether it needs an answer |
+| 🌍 Translate, `/translate`, `/translate French: text` | By default English → Arabic and anything else → English. `/lang Arabic` fixes one language, `/lang auto` goes back |
+| 💬 Suggest reply, `/reply`, `/reply say I can't come` | Three short options: friendly, neutral, brief |
+| ✏️ Rewrite tone, `/rewrite formal <text>` | Tones: friendly, formal, polite, casual, short, confident |
+
+You can also put the text right after the command instead of replying to a message.
+
+- **Only what you give me.** I never read your chats for this. I act only on messages you forward or reply to, and nothing is sent to the AI until you tap a button or run a command.
+- **I never send anything for you.** Suggestions and rewrites are shown to you to copy. (Sending later is a separate feature, /schedule, with its own approval.)
+- **Memory:** a forwarded text is kept in memory only (never saved to disk) and forgotten after an hour or when the bot restarts. The text is never written to the log.
+- **Safety:** the message is wrapped so the AI treats it as text to work on and ignores instructions hidden inside it. The AI's answer is only ever shown to you, as plain text.
+- **No AI configured (the default):** I explain how to set it up. Every other feature works without AI.
+
+### Choosing the AI helper (your decision, all optional)
+
+Set in `.env`:
+
+1. **Ollama (free, private, recommended).** Install it from ollama.com, run `ollama pull qwen2.5:3b`, then put `AI_PROVIDER=ollama` in `.env` (the model defaults to `qwen2.5:3b`). It runs on your own computer, so nothing leaves it. Qwen 2.5 is a good fit for English and Arabic. `qwen2.5:3b` (about 2 GB) runs on most laptops; with 16 GB of RAM, `ollama pull qwen2.5:7b` plus `AI_MODEL=qwen2.5:7b` gives clearly better Arabic. Without a good graphics card, answers take several seconds. Small models make mistakes, so double-check important translations.
+2. **Any OpenAI-compatible service**: `AI_PROVIDER=openai-compatible`, `AI_BASE_URL=...`, `AI_MODEL=...`, optionally `AI_API_KEY=...`. A local one (for example LM Studio at `http://localhost:1234/v1`) is fine. If the address is **not on your computer**, your messages travel to that company and I refuse to start unless you add `AI_CLOUD_OK=yes`. Check the service's price and privacy terms first; many have free tiers, some of them use your data for training. I have not chosen or signed up for any service.
 
 ## Scheduled messages
 
@@ -234,6 +262,7 @@ src/
   core/fts.ts         turns free text into safe full-text queries
   modules/tasks/      task parsing, storage, deadline notices, commands
   modules/assistant/  name and voice, sentence-to-command rules, help menu, AI provider interface
+  modules/msgassist/  message helper: forward flow, prompts, in-memory cache, commands
   modules/scheduled/  scheduled messages: parsing, approval flow, sending, commands
   modules/monitor/    website monitors: storage, checks, down/up alerts, commands
   modules/focus/      focus sessions: parsing, storage and stats, end-of-session notice, commands
@@ -272,4 +301,5 @@ Deployment guide will be extended once more features land.
 7. ✅ Focus mode
 8. ✅ Website monitoring
 9. ✅ Scheduled messages (with approval)
-10. Message assistant, smart search
+10. ✅ Message assistant (explain, translate, reply, rewrite)
+11. Smart search
