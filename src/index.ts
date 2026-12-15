@@ -28,6 +28,8 @@ async function main(): Promise<void> {
 
   await bot.api.setMyCommands([
     { command: "help", description: "Menu and help" },
+    { command: "find", description: "Search notes, journal, tasks, reminders" },
+    { command: "ask", description: "Ask about what you saved (needs AI)" },
     { command: "explain", description: "Explain a message" },
     { command: "translate", description: "Translate a message" },
     { command: "reply", description: "Suggest a reply" },

@@ -87,5 +87,9 @@ export function detectIntent(raw: string): Intent | null {
   const sj = t.match(/^(?:find|search|look up|look for|show)\s+(?:my\s+)?(?:journal|entries)\s+(?:about|on|for|with)\s+(.+)$/);
   if (sj) return { kind: "command", command: `/entries ${sj[1]!.trim()}` };
 
+  // anything else: search everything saved
+  const sa = t.match(/^(?:find|search|look up|look for)\s+(?:my\s+)?(?:stuff|anything|everything|things|info|information)?\s*(?:about|on|for|with)\s+(.+)$|^(?:do i have|have i (?:saved|written|noted))\s+anything\s+(?:about|on|for)\s+(.+)$|^where did i (?:put|write|save|note|mention)\s+(.+)$/);
+  if (sa) return { kind: "command", command: `/find ${(sa[1] ?? sa[2] ?? sa[3])!.trim()}` };
+
   return null;
 }
