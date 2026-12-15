@@ -71,6 +71,8 @@ Requires Node 22.13+ (uses the built-in SQLite, so no database server to install
 | `/note <text #category>` | Save a note, or write `remember that I want to learn Redis Streams` / `save this idea for my next project` |
 | `/notes`, `/notes #work`, `/notes last week`, `/notes redis streams`, `/notes categories` | List, filter by category / date, or search notes. Combine them: `/notes #ideas last month backend` |
 | `/pin <id>`, `/unpin <id>` | Mark a note important: pinned notes appear in your daily briefing (notes tagged `#important` are pinned automatically) |
+| `/find <words> [last week]` | Smart search across notes, journal, tasks and reminders (no AI needed). Also: "find anything about redis", "where did I put the wifi password" |
+| `/ask <question>` | Short answer from your saved items (needs the AI helper) |
 | `/explain`, `/translate [lang:]`, `/reply [hint]`, `/rewrite <tone>`, `/lang <language>` | Message assistant: forward a message or reply to one (see below) |
 | `/schedule <when> to <name>: <text>`, `/scheduled` | Schedule a message from your account (needs your approval, see below) |
 | `/monitor add example.com`, `/monitors`, `/monitor remove <id>` | Website monitoring (see below) |
@@ -118,8 +120,14 @@ You do not have to use commands. Plain sentences work, using simple built-in rul
 Status changes only match when the whole sentence is a status request, so "I'm working on my thesis tonight" is **not** treated as a status change.
 Sentences it doesn't understand are ignored (or saved, if journal mode is on). It never guesses and never sends anything to other people.
 
-**AI:** only the message assistant needs it (see "Message assistant"). `modules/assistant/ai.ts` defines a pluggable `AiProvider` (default `none`, or Ollama / any OpenAI-compatible service that you set up yourself).
+**AI:** only the message assistant and `/ask` need it (see "Message assistant"). `modules/assistant/ai.ts` defines a pluggable `AiProvider` (default `none`, or Ollama / any OpenAI-compatible service that you set up yourself).
 I will ask you before adding any paid or hosted AI service.
+
+## Smart search
+
+`/find redis streams` looks through your **notes, journal, tasks and reminders** at once and groups the results. Add a time to narrow it: `/find exam last week`. Notes and journal use full-text search with stemming (`exam` finds `exams`); tasks and reminders use simple substring matching. It needs no AI and costs nothing.
+
+`/ask what was my project idea?` is optional and needs the AI helper. It finds the best 4 matches per area, gives only those to the AI, and shows which items it used. With Ollama nothing leaves your computer. Saved text is wrapped in tags and the AI is told to treat it as data, not instructions. Search results are never logged.
 
 ## Message assistant (needs an AI helper)
 
@@ -262,6 +270,7 @@ src/
   core/fts.ts         turns free text into safe full-text queries
   modules/tasks/      task parsing, storage, deadline notices, commands
   modules/assistant/  name and voice, sentence-to-command rules, help menu, AI provider interface
+  modules/search/     smart search (/find over notes, journal, tasks, reminders; /ask)
   modules/msgassist/  message helper: forward flow, prompts, in-memory cache, commands
   modules/scheduled/  scheduled messages: parsing, approval flow, sending, commands
   modules/monitor/    website monitors: storage, checks, down/up alerts, commands
@@ -302,4 +311,5 @@ Deployment guide will be extended once more features land.
 8. ✅ Website monitoring
 9. ✅ Scheduled messages (with approval)
 10. ✅ Message assistant (explain, translate, reply, rewrite)
-11. Smart search
+11. ✅ Smart search (`/find`, `/ask`)
+12. Deployment guide (always-on hosting)

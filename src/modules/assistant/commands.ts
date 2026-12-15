@@ -69,6 +69,13 @@ const PAGES: Record<string, { label: string; text: string }> = {
       "/translate alone turns English into Arabic and anything else into English. /lang Arabic fixes one language, /lang auto goes back.\n" +
       "I only look at messages you give me, I never send replies for you, and I forget forwarded texts after an hour. Needs an AI helper (see the README).",
   },
+  search: {
+    label: "🔎 Search",
+    text:
+      "<b>Smart search</b>\n/find redis streams: looks through your notes, journal, tasks and reminders at once (stems words, so <i>exam</i> finds <i>exams</i>).\n" +
+      "Add a time: /find exam last week\nOr just say: <i>find anything about redis</i>, <i>where did I put the wifi password</i>\n" +
+      "/ask what was my project idea? gives a short answer from what you saved (needs the AI helper; only the best few matches are given to it, and with Ollama they never leave your computer).",
+  },
   briefing: {
     label: "☀️ Briefing",
     text: "<b>Daily briefing</b>\n/briefing for settings (time and sections), /briefing on|off, /briefing now\nSay: <i>what's my day look like?</i>",
