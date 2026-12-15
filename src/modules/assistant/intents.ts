@@ -1,0 +1,73 @@
+import { parseDuration } from "../../core/duration.js";
+
+/**
+ * Rule-based understanding of plain sentences. No AI and no cost.
+ * An intent is either a slash command to run for Arwa, or a direct reply.
+ * Reminders, tasks and notes are understood by their own modules.
+ */
+export type Intent =
+  | { kind: "command"; command: string }
+  | { kind: "greeting" }
+  | { kind: "thanks" };
+
+const STATUS_WORDS: Record<string, string> = {
+  online: "online", back: "online", offline: "offline", busy: "busy", studying: "studying", study: "studying",
+  working: "working", work: "working", sleeping: "sleeping", sleep: "sleeping", vacation: "vacation", holiday: "vacation",
+};
+
+function durationFrom(text: string): string | null | undefined {
+  // returns undefined = no duration given, null = given but unreadable, string = e.g. "2h"
+  const m = text.match(/\b(?:for|next)\s+(.+)$/);
+  if (!m) return undefined;
+  let d = m[1]!.trim();
+  d = d.replace(/\ban?\s+hour\b/, "1h").replace(/\bhalf an hour\b/, "30m");
+  d = d.replace(/(\d+)\s*(?:hours?|hrs?)\b/g, "$1h").replace(/(\d+)\s*(?:minutes?|mins?)\b/g, "$1m").replace(/(\d+)\s*days?\b/g, "$1d");
+  d = d.replace(/\band\b/g, "");
+  return parseDuration(d) ? d.replace(/\s+/g, "") : null;
+}
+
+const clean = (s: string) => s.toLowerCase().trim().replace(/[.!?]+$/g, "").replace(/\s+/g, " ");
+
+export function detectIntent(raw: string): Intent | null {
+  const t = clean(raw);
+  if (!t || t.startsWith("/")) return null;
+
+  if (/^(hi|hello|hey|hiya|salam|selam|good (morning|afternoon|evening))( there| nova)?$/.test(t)) return { kind: "greeting" };
+  if (/^(thanks|thank you|thx|ty|thanks a lot|thank you so much)( nova)?$/.test(t)) return { kind: "thanks" };
+
+  if (/^(help|menu|what can you do|what do you do|who are you|show me the menu)$/.test(t)) return { kind: "command", command: "/help" };
+
+  // --- availability ---
+  if (/^(what'?s my status|what is my status|am i online|am i offline|my status|status)$/.test(t)) return { kind: "command", command: "/status" };
+  if (/^(i'?m|i am) back$|^back online$/.test(t)) return { kind: "command", command: "/online" };
+
+  const set = t.match(
+    /^(?:i'?m|i am|i will be|i'?ll be|set me|set my status to|mark me(?: as)?|going|i'?m going|i am going)\s+(?:to\s+|now\s+|on\s+)?(?:be\s+)?(online|offline|busy|studying|study|working|work|sleeping|sleep|vacation|holiday)\b(.*)$/,
+  );
+  if (set) {
+    const status = STATUS_WORDS[set[1]!]!;
+    const rest = set[2]!.trim();
+    if (!rest) return { kind: "command", command: `/${status}` };
+    const d = durationFrom(rest);
+    // a trailing description ("working on my thesis") is not a status change request
+    if (d) return { kind: "command", command: `/${status} ${d}` };
+    return null;
+  }
+
+  // --- views ---
+  if (/^(what'?s|what is|show me|show) (my )?(day|today|plan)( look like| like)?$|^(what do i have|what have i got|what'?s on|what is on|what'?s planned) (for )?today$|^(brief me|my briefing|daily briefing|give me my briefing)$/.test(t))
+    return { kind: "command", command: "/briefing now" };
+  if (/^(show|list|see|what are|what'?s|what is|give me)( me)?( all)?( my)?( pending| open)? tasks$|^what do i (need|have) to do$|^what'?s pending$|^what is pending$/.test(t))
+    return { kind: "command", command: "/tasks" };
+  if (/^(what'?s|what is|show|show me|list) (my )?overdue( tasks| stuff)?$|^what am i late (on|with)$/.test(t)) return { kind: "command", command: "/overdue" };
+  if (/^(show|list|see|what are|give me)( me)?( all)?( my)?( upcoming| active)? reminders$|^what reminders do i have$/.test(t)) return { kind: "command", command: "/reminders" };
+  if (/^(who (messaged|wrote to|texted) me|what did i miss|did i miss anything|any (new )?messages|who wrote( to me)?)$/.test(t)) return { kind: "command", command: "/missed" };
+
+  // --- search ---
+  const sn = t.match(/^(?:find|search|look up|look for|show)\s+(?:my\s+)?notes?\s+(?:about|on|for|with)\s+(.+)$|^what did i (?:note|write down|save)\s+(?:about|on)\s+(.+)$/);
+  if (sn) return { kind: "command", command: `/notes ${(sn[1] ?? sn[2])!.trim()}` };
+  const sj = t.match(/^(?:find|search|look up|look for|show)\s+(?:my\s+)?(?:journal|entries)\s+(?:about|on|for|with)\s+(.+)$/);
+  if (sj) return { kind: "command", command: `/entries ${sj[1]!.trim()}` };
+
+  return null;
+}

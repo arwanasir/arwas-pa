@@ -24,6 +24,7 @@ async function main(): Promise<void> {
   process.once("SIGTERM", stop);
 
   await bot.api.setMyCommands([
+    { command: "help", description: "Menu and help" },
     { command: "status", description: "Show availability" },
     { command: "online", description: "Go online" },
     { command: "offline", description: "Go offline" },
