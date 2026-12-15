@@ -252,7 +252,7 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
     const msg = store.getMessage(s.status);
     return (
       `${STATUS_EMOJI[s.status]} You are *${s.status}*${until}\n` +
-      `Auto-replies: *${auto}* · Mode: *${store.getMode()}* · Reply at most once per *${formatDuration(store.getCooldownMs())}* per chat` +
+      `Auto-replies: *${auto}* · Mode: *${store.getMode()}* · Follow-up after *${formatDuration(store.getCooldownMs())}*: *${store.isFollowUpEnabled() ? "ON" : "OFF"}*` +
       (msg ? `\n\nCurrent auto-reply:\n_${msg.replace(/[_*`\[]/g, "\\$&")}_` : "")
     );
   };
@@ -352,7 +352,37 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
     const n = Number(ctx.match.trim());
     if (!Number.isInteger(n) || n < 1 || n > 10080) return ctx.reply("Give me minutes between 1 and 10080, e.g. `/cooldown 360`.", { parse_mode: "Markdown" });
     store.setCooldownMinutes(n);
-    return ctx.reply(`Okay! Each chat gets at most one auto-reply every ${formatDuration(n * 60_000)}.`);
+    return ctx.reply(`Okay! If someone writes again at least ${formatDuration(n * 60_000)} after my first reply, they get the follow-up message (and groups get at most one reply per ${formatDuration(n * 60_000)}).`);
+  });
+
+  // The second, different message for someone who writes again while you are still away.
+  owner.command("followup", (ctx) => {
+    const a = ctx.match.trim().toLowerCase();
+    if (a === "on" || a === "off") {
+      store.setFollowUpEnabled(a === "on");
+      return ctx.reply(a === "on" ? "Follow-up messages are ON. Each person gets your status message first, and later one different follow-up. Never more than two." : "Follow-up messages are OFF. Each person gets only the first auto-reply.");
+    }
+    const s = store.getState(now());
+    const cur = s.status === "online" ? null : store.getFollowUp(s.status);
+    return ctx.reply(
+      `Follow-ups are ${store.isFollowUpEnabled() ? "ON" : "OFF"}. If the same person writes again (at least ${formatDuration(store.getCooldownMs())} after my first reply, see /cooldown) while your status stays the same, I send one different message, then stay quiet.` +
+        (cur ? `\n\nCurrent follow-up for ${s.status}:\n${cur}` : "") +
+        "\n\n/followup on|off · /setfollowup <status> <text> · /resetfollowup <status>",
+    );
+  });
+  owner.command("setfollowup", (ctx) => {
+    const [name, ...rest] = ctx.match.trim().split(/\s+/);
+    const text = rest.join(" ").trim();
+    if (!name || !isStatus(name) || name === "online" || !text) return ctx.reply("Usage: /setfollowup busy Arwa is still busy, I'll remind her to reply!\nStatuses: offline, busy, studying, working, sleeping, vacation");
+    if (text.length > 1000) return ctx.reply("That message is a bit long. Please keep it under 1000 characters.");
+    store.setFollowUp(name, text);
+    return ctx.reply(`Saved your ${name} follow-up message. ✨`);
+  });
+  owner.command("resetfollowup", (ctx) => {
+    const name = ctx.match.trim();
+    if (!isStatus(name) || name === "online") return ctx.reply("Usage: /resetfollowup busy");
+    store.resetFollowUp(name);
+    return ctx.reply(`Restored the default ${name} follow-up message.`);
   });
 
   owner.command("mode", (ctx) => {

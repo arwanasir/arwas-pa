@@ -18,7 +18,7 @@ const PAGES: Record<string, { label: string; text: string }> = {
       "<b>Availability and auto-replies</b>\n" +
       "/online /offline /busy /studying /working /sleeping /vacation, add a time like <code>/studying 2h</code>\n" +
       "Or say: <i>I'm studying for 2 hours</i>, <i>I'm back</i>\n" +
-      "/status · /autoreply on|off (kill switch) · /setmsg &lt;status&gt; &lt;text&gt; · /resetmsg · /cooldown · /mode all|selected · /chats\n" +
+      "/status · /autoreply on|off (kill switch) · /setmsg &lt;status&gt; &lt;text&gt; · /resetmsg · /followup · /setfollowup &lt;status&gt; &lt;text&gt; · /cooldown · /mode all|selected · /chats\n" +
       "/missed · /tag: who wrote while you were away",
   },
   reminders: {

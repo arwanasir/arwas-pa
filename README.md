@@ -56,7 +56,8 @@ Requires Node 22.13+ (uses the built-in SQLite, so no database server to install
 | `/status` | Current status, switches, current auto-reply |
 | `/autoreply on\|off` | Master kill switch for all auto-replies |
 | `/setmsg <status> <text>` / `/resetmsg <status>` | Customise or restore a status message |
-| `/cooldown <minutes>` | Minimum gap between auto-replies to the same chat (default 360) |
+| `/cooldown <minutes>` | How long after the first auto-reply a person must wait before they can get the follow-up message (default 10) |
+| `/followup`, `/followup on\|off`, `/setfollowup <status> <text>`, `/resetfollowup <status>` | The different second message for someone who writes again while your status is unchanged |
 | `/mode all\|selected` | Reply to everyone except excluded, or only to chats you include |
 | `/chats` | Buttons to exclude / include / reset recent private chats |
 | `/groups` | Buttons to allow / block the groups I have seen (or send `/allowhere` / `/blockhere` inside a group) |
@@ -84,7 +85,7 @@ Requires Node 22.13+ (uses the built-in SQLite, so no database server to install
 | `/groupcooldown <minutes>` | Minimum gap between replies in one group (default 30) |
 
 Auto-reply rules: private chats only (never groups/channels), never to bots, never while you're online,
-never in excluded chats, at most once per cooldown per chat, and not in a chat where you wrote in the last 30 minutes.
+never in excluded chats, at most two replies per person per away period (first the status message, then a different follow-up after the cooldown, then silence; a new status starts over), and not in a chat where you wrote in the last 30 minutes.
 
 ## Notes and journal
 

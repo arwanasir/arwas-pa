@@ -1,5 +1,5 @@
 import type { Db } from "../../core/db.js";
-import { DEFAULT_MESSAGES, isStatus, type Status } from "./statuses.js";
+import { DEFAULT_FOLLOWUPS, DEFAULT_MESSAGES, isStatus, type Status } from "./statuses.js";
 
 export interface StatusState {
   status: Status;
@@ -8,7 +8,7 @@ export interface StatusState {
   until: number | null;
 }
 
-const DEFAULT_COOLDOWN_MIN = 360; // one auto-reply per chat every 6 hours
+const DEFAULT_COOLDOWN_MIN = 10; // private chats: wait this long before the follow-up message (groups: between replies)
 const OWNER_ACTIVE_WINDOW_MS = 30 * 60_000;
 
 export class AvailabilityStore {
@@ -125,10 +125,43 @@ export class AvailabilityStore {
       | undefined;
     return r?.t ?? null;
   }
-  markReplied(chatId: number, now: number): void {
+  /** How many auto-replies this chat got in the current away period (a new status starts a new period). */
+  replyStage(chatId: number, episode: number): { count: number; lastAt: number | null } {
+    const r = this.db.prepare("SELECT last_reply_at AS t, reply_count AS n, episode AS e FROM auto_reply_log WHERE chat_id = ?").get(chatId) as
+      | { t: number; n: number; e: number }
+      | undefined;
+    return r && r.e === episode ? { count: r.n, lastAt: r.t } : { count: 0, lastAt: r?.t ?? null };
+  }
+  markReplied(chatId: number, now: number, episode = 0): void {
     this.db
-      .prepare("INSERT INTO auto_reply_log (chat_id, last_reply_at) VALUES (?, ?) ON CONFLICT(chat_id) DO UPDATE SET last_reply_at = excluded.last_reply_at")
-      .run(chatId, now);
+      .prepare(
+        `INSERT INTO auto_reply_log (chat_id, last_reply_at, reply_count, episode) VALUES (?, ?, 1, ?)
+         ON CONFLICT(chat_id) DO UPDATE SET last_reply_at = excluded.last_reply_at,
+           reply_count = CASE WHEN auto_reply_log.episode = excluded.episode THEN auto_reply_log.reply_count + 1 ELSE 1 END,
+           episode = excluded.episode`,
+      )
+      .run(chatId, now, episode);
+  }
+
+  // ---- follow-up messages ----
+  isFollowUpEnabled(): boolean {
+    return this.getSetting("followup_enabled") !== "0";
+  }
+  setFollowUpEnabled(on: boolean): void {
+    this.setSetting("followup_enabled", on ? "1" : "0");
+  }
+  getFollowUp(status: Status): string | null {
+    if (status === "online" || !this.isFollowUpEnabled()) return null;
+    return this.customFollowUp(status) ?? DEFAULT_FOLLOWUPS[status];
+  }
+  customFollowUp(status: Exclude<Status, "online">): string | null {
+    return (this.db.prepare("SELECT text FROM status_followups WHERE status = ?").get(status) as { text: string } | undefined)?.text ?? null;
+  }
+  setFollowUp(status: Exclude<Status, "online">, text: string): void {
+    this.db.prepare("INSERT INTO status_followups (status, text) VALUES (?, ?) ON CONFLICT(status) DO UPDATE SET text = excluded.text").run(status, text);
+  }
+  resetFollowUp(status: Exclude<Status, "online">): void {
+    this.db.prepare("DELETE FROM status_followups WHERE status = ?").run(status);
   }
   lastOwnerMsgAt(chatId: number): number | null {
     const r = this.db.prepare("SELECT last_owner_msg_at AS t FROM owner_activity WHERE chat_id = ?").get(chatId) as
