@@ -67,6 +67,18 @@ const MIGRATIONS: string[] = [
     category TEXT NOT NULL CHECK (category IN ('personal','work','other'))
   );
   `,
+  // 4: reminders
+  `
+  CREATE TABLE reminders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    text TEXT NOT NULL,
+    due_at INTEGER NOT NULL,
+    recurrence TEXT,
+    status TEXT NOT NULL CHECK (status IN ('active','fired','done')),
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX idx_reminders_due ON reminders (status, due_at);
+  `,
 ];
 
 export function openDb(path: string): Db {

@@ -23,6 +23,7 @@
   },
   "homepage": "https://github.com/arwanasir/arwas-pa#readme",
   "dependencies": {
+    "chrono-node": "^2.10.3",
     "grammy": "^1.48.0"
   },
   "devDependencies": {
