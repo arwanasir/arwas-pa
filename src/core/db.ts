@@ -127,6 +127,11 @@ const MIGRATIONS: string[] = [
     INSERT INTO journal_fts(journal_fts, rowid, text) VALUES ('delete', old.id, old.text);
   END;
   `,
+  // 7: pinned (important) notes and the daily briefing
+  `
+  ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;
+  UPDATE notes SET pinned = 1 WHERE category = 'important';
+  `,
 ];
 
 export function openDb(path: string): Db {

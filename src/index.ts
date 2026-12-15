@@ -29,6 +29,7 @@ async function main(): Promise<void> {
     { command: "offline", description: "Go offline" },
     { command: "busy", description: "Set busy" },
     { command: "tasks", description: "Your open tasks" },
+    { command: "briefing", description: "Daily briefing" },
     { command: "notes", description: "Find your notes" },
     { command: "journal", description: "Write a journal entry" },
     { command: "entries", description: "Read your journal" },

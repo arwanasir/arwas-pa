@@ -7,6 +7,8 @@ export interface Note {
   category: string;
   created_at: number;
   updated_at: number;
+  /** 1 = important: shown in your daily briefing */
+  pinned: number;
 }
 
 export interface NoteFilter {
@@ -20,7 +22,7 @@ export class NoteStore {
   constructor(private db: Db) {}
 
   create(text: string, category: string, now: number): Note {
-    const r = this.db.prepare("INSERT INTO notes (text, category, created_at, updated_at) VALUES (?, ?, ?, ?)").run(text, category, now, now);
+    const r = this.db.prepare("INSERT INTO notes (text, category, created_at, updated_at, pinned) VALUES (?, ?, ?, ?, ?)").run(text, category, now, now, category === "important" ? 1 : 0);
     return this.get(Number(r.lastInsertRowid))!;
   }
   get(id: number): Note | null {
@@ -28,6 +30,12 @@ export class NoteStore {
   }
   update(id: number, text: string, category: string, now: number): void {
     this.db.prepare("UPDATE notes SET text = ?, category = ?, updated_at = ? WHERE id = ?").run(text, category, now, id);
+  }
+  setPinned(id: number, pinned: boolean): void {
+    this.db.prepare("UPDATE notes SET pinned = ? WHERE id = ?").run(pinned ? 1 : 0, id);
+  }
+  listPinned(limit = 5): Note[] {
+    return this.db.prepare("SELECT * FROM notes WHERE pinned = 1 ORDER BY updated_at DESC LIMIT ?").all(limit) as unknown as Note[];
   }
   delete(id: number): void {
     this.db.prepare("DELETE FROM notes WHERE id = ?").run(id);

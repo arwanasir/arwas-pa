@@ -16,7 +16,7 @@ const short = (s: string, n = 220) => (s.length > n ? s.slice(0, n - 1) + "…" 
 export function registerNoteCommands(owner: Composer<Context>, d: Deps): void {
   const { store, now, tz } = d;
   const stamp = (ms: number) => formatWhen(ms, now(), tz).replace(" at ", ", ");
-  const line = (n: Note) => `<b>#${n.id}</b> <i>${esc(n.category)} · ${stamp(n.created_at)}</i>\n${esc(short(n.text))}`;
+  const line = (n: Note) => `${n.pinned ? "📌 " : ""}<b>#${n.id}</b> <i>${esc(n.category)} · ${stamp(n.created_at)}</i>\n${esc(short(n.text))}`;
 
   const create = async (ctx: Context, input: string) => {
     const p = parseNote(input);
@@ -25,9 +25,23 @@ export function registerNoteCommands(owner: Composer<Context>, d: Deps): void {
     const n = store.create(p.text, p.category ?? "general", now());
     return ctx.reply(`📝 Saved, Arwa! <i>(#${n.id}, ${esc(n.category)})</i>\n${esc(short(n.text, 300))}`, {
       parse_mode: "HTML",
-      reply_markup: new InlineKeyboard().text("🗑 Delete", `note:del:${n.id}`),
+      reply_markup: new InlineKeyboard().text("📌 Pin", `note:pin:${n.id}`).text("🗑 Delete", `note:del:${n.id}`),
     });
   };
+
+  const setPinned = (ctx: Context, pinned: boolean) => {
+    const id = Number(ctx.match?.toString().trim().replace("#", ""));
+    const n = Number.isInteger(id) ? store.get(id) : null;
+    if (!n) return ctx.reply(`Usage: /${pinned ? "pin" : "unpin"} 3  (numbers are shown in /notes)`);
+    store.setPinned(n.id, pinned);
+    return ctx.reply(pinned ? `📌 Pinned #${n.id}. It will appear in your daily briefing.` : `Unpinned #${n.id}.`);
+  };
+  owner.command("pin", (ctx) => setPinned(ctx, true));
+  owner.command("unpin", (ctx) => setPinned(ctx, false));
+  owner.callbackQuery(/^note:pin:(\d+)$/, async (ctx) => {
+    store.setPinned(Number((ctx.match as unknown as string[])[1]), true);
+    await ctx.answerCallbackQuery("Pinned! It will appear in your daily briefing.");
+  });
 
   owner.command("note", (ctx) => {
     const input = ctx.match.trim();

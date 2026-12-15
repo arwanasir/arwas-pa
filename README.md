@@ -68,6 +68,8 @@ Requires Node 22.13+ (uses the built-in SQLite, so no database server to install
 | `/done <id>`, `/taskedit <id> <changes>` | Complete or edit (`/taskedit 3 by monday #school`, `/taskedit 3 nodue`) |
 | `/note <text #category>` | Save a note, or write `remember that I want to learn Redis Streams` / `save this idea for my next project` |
 | `/notes`, `/notes #work`, `/notes last week`, `/notes redis streams`, `/notes categories` | List, filter by category / date, or search notes. Combine them: `/notes #ideas last month backend` |
+| `/pin <id>`, `/unpin <id>` | Mark a note important: pinned notes appear in your daily briefing (notes tagged `#important` are pinned automatically) |
+| `/briefing`, `/briefing now`, `/briefing on`, `/briefing off`, `/briefing time 7:30` | Daily briefing settings (buttons), send one now, turn it on/off, set the delivery time |
 | `/noteedit <id> <new text #category>` | Edit a note (only `#category` changes just the category) |
 | `/journal <thought>`, `/journal on`, `/journal off` | Add an entry; or turn on journal mode, where everything you write is saved |
 | `/entries`, `/entries yesterday`, `/entries redis` | Read or search journal entries |
@@ -88,6 +90,17 @@ sentences that are reminders, tasks or notes. Turn it off with `/journal off`.
 **Privacy:** unlike the message-tracking features, notes and journal entries are stored as text, because you asked me to keep them.
 They sit unencrypted in the SQLite file (`DB_PATH`), so keep that file private (it is git-ignored) and use disk encryption
 (BitLocker) on the machine that hosts the bot.
+
+## Daily briefing
+
+A short morning message with what matters today: your status (if not online), overdue tasks, today's reminders, tasks due today,
+deadlines in the next 7 days, and pinned notes. Sections with nothing in them are left out.
+
+- **Off by default.** Turn it on with `/briefing on` (or `/briefing` and the buttons). Default time is 08:00 in your `TIMEZONE`.
+- Choose the time (`/briefing time 7:30`) and which sections to include with the buttons in `/briefing`.
+- `/briefing now` sends one immediately, any time.
+- Sent once per day. If the bot was off at the delivery time it still sends up to 3 hours late; after that it skips the day instead of sending stale news.
+- If sending fails (e.g. no internet), it retries on the next 30-second heartbeat.
 
 ## Tasks
 
@@ -153,7 +166,8 @@ src/
   modules/notes/, journal/  storage, FTS search, commands
   core/fts.ts         turns free text into safe full-text queries
   modules/tasks/      task parsing, storage, deadline notices, commands
-  core/jobs.ts        the 30-second heartbeat (reminders + task notices)
+  modules/briefing/   daily briefing: settings store, message builder, scheduler, commands
+  core/jobs.ts        the 30-second heartbeat (reminders + task notices + daily briefing)
   modules/reminders/  natural-language parsing, recurrence, storage, scheduler, commands
   modules/away/       away sessions, per-chat counts, summary text
 tests/                vitest
@@ -182,6 +196,6 @@ Deployment guide will be extended once more features land.
 3. ✅ Reminders
 4. ✅ Tasks
 5. ✅ Notes and journal (with search)
-5b. Daily briefing
+5b. ✅ Daily briefing
 6. Natural-language understanding (rule-based first, optional pluggable AI provider)
 7. Focus mode, birthdays, website monitoring, scheduled messages, message assistant, smart search
