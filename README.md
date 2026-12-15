@@ -70,6 +70,7 @@ Requires Node 22.13+ (uses the built-in SQLite, so no database server to install
 | `/note <text #category>` | Save a note, or write `remember that I want to learn Redis Streams` / `save this idea for my next project` |
 | `/notes`, `/notes #work`, `/notes last week`, `/notes redis streams`, `/notes categories` | List, filter by category / date, or search notes. Combine them: `/notes #ideas last month backend` |
 | `/pin <id>`, `/unpin <id>` | Mark a note important: pinned notes appear in your daily briefing (notes tagged `#important` are pinned automatically) |
+| `/monitor add example.com`, `/monitors`, `/monitor remove <id>` | Website monitoring (see below) |
 | `/focus 25m physics`, `/focus stop`, `/focus stats` | Focus mode (see below) |
 | `/briefing`, `/briefing now`, `/briefing on`, `/briefing off`, `/briefing time 7:30` | Daily briefing settings (buttons), send one now, turn it on/off, set the delivery time |
 | `/noteedit <id> <new text #category>` | Edit a note (only `#category` changes just the category) |
@@ -116,6 +117,18 @@ Sentences it doesn't understand are ignored (or saved, if journal mode is on). I
 
 **AI:** nothing needs it. `modules/assistant/ai.ts` defines a pluggable `AiProvider` (default `none`) that later features such as the message assistant can use.
 I will ask you before adding any paid or hosted AI service.
+
+## Website monitoring
+
+Watch your sites (blog, project, server) and get a message when one goes down and when it is back.
+
+- `/monitor add example.com` (checks every 5 minutes) or `/monitor add https://myblog.com every 10m My blog`. Interval: 1 minute to 24 hours.
+- `/monitors` lists them with buttons: check now, pause/resume, remove (asks first). `/monitor check` tests all of them immediately.
+- Plain sentences: `monitor example.com`, `are my websites up?`
+- A site is declared **down** only after 2 failed checks in a row (the second check comes 1 minute after the first), so one hiccup does not wake you up. You get one "down" message, no repeats, then one "back up after 12m" message.
+- "Up" means the site answers with a code below 400 within 10 seconds. I only look at the answer code, never at the page content.
+- Only http:// and https:// addresses, no passwords inside the link (nothing secret is stored). Up to 20 sites.
+- If the bot itself is off or your computer is offline, nothing is checked, and a site that went down meanwhile is noticed after restart. For 24/7 monitoring run the bot on an always-on machine (see Deployment).
 
 ## Focus mode
 
@@ -204,6 +217,7 @@ src/
   core/fts.ts         turns free text into safe full-text queries
   modules/tasks/      task parsing, storage, deadline notices, commands
   modules/assistant/  name and voice, sentence-to-command rules, help menu, AI provider interface
+  modules/monitor/    website monitors: storage, checks, down/up alerts, commands
   modules/focus/      focus sessions: parsing, storage and stats, end-of-session notice, commands
   modules/briefing/   daily briefing: settings store, message builder, scheduler, commands
   core/jobs.ts        the 30-second heartbeat (reminders + task notices + daily briefing)
@@ -238,4 +252,5 @@ Deployment guide will be extended once more features land.
 5b. ✅ Daily briefing
 6. ✅ Assistant name, help menu, natural-language understanding (rule-based; AI provider interface ready)
 7. ✅ Focus mode
-8. Birthdays, website monitoring, scheduled messages, message assistant, smart search
+8. ✅ Website monitoring
+9. Scheduled messages, message assistant, smart search
