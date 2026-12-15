@@ -70,6 +70,7 @@ Requires Node 22.13+ (uses the built-in SQLite, so no database server to install
 | `/note <text #category>` | Save a note, or write `remember that I want to learn Redis Streams` / `save this idea for my next project` |
 | `/notes`, `/notes #work`, `/notes last week`, `/notes redis streams`, `/notes categories` | List, filter by category / date, or search notes. Combine them: `/notes #ideas last month backend` |
 | `/pin <id>`, `/unpin <id>` | Mark a note important: pinned notes appear in your daily briefing (notes tagged `#important` are pinned automatically) |
+| `/schedule <when> to <name>: <text>`, `/scheduled` | Schedule a message from your account (needs your approval, see below) |
 | `/monitor add example.com`, `/monitors`, `/monitor remove <id>` | Website monitoring (see below) |
 | `/focus 25m physics`, `/focus stop`, `/focus stats` | Focus mode (see below) |
 | `/briefing`, `/briefing now`, `/briefing on`, `/briefing off`, `/briefing time 7:30` | Daily briefing settings (buttons), send one now, turn it on/off, set the delivery time |
@@ -117,6 +118,22 @@ Sentences it doesn't understand are ignored (or saved, if journal mode is on). I
 
 **AI:** nothing needs it. `modules/assistant/ai.ts` defines a pluggable `AiProvider` (default `none`) that later features such as the message assistant can use.
 I will ask you before adding any paid or hosted AI service.
+
+## Scheduled messages
+
+Write a message now, have it sent later **from your own account** (as you, through Telegram Business).
+
+- `/schedule tomorrow at 9am to Sara: Good luck with your exam!` (or `/schedule to Sara on friday at 6pm: See you`). The person is found by name or username among people who have written to you.
+- I show you the exact **person, time and text**. **Nothing is sent unless you approve it** with a button, and you choose:
+  - **Send automatically** at that time, or
+  - **Ask me first**: at that time I message you the text with Send now / Skip buttons.
+- Unapproved drafts are deleted after an hour. `/scheduled` lists what is waiting, each with a Cancel button.
+- If the bot was off at the planned time and it is more than 30 minutes late, an "automatic" message is **not** sent late on its own: I ask you first. Questions nobody answers expire after 24 hours.
+- A failed send is tried 3 times, then I message you the text so you can send it yourself.
+- **Privacy:** the text is stored only until the message is sent, cancelled, skipped or expired, then erased. Only who and when are kept.
+- **Telegram limit:** a business bot can only send in private chats where the other person **wrote to you in the last 24 hours** (Telegram's own rule for `can_reply`). I warn you when scheduling if that is probably not the case. This is why you can't schedule a message to someone you haven't heard from lately.
+- Private chats only. Groups are not supported (the bot would write as itself, not as you).
+- Needs the Business connection with "Reply to messages" allowed. Without it, `/schedule` tells you how to connect.
 
 ## Website monitoring
 
@@ -217,6 +234,7 @@ src/
   core/fts.ts         turns free text into safe full-text queries
   modules/tasks/      task parsing, storage, deadline notices, commands
   modules/assistant/  name and voice, sentence-to-command rules, help menu, AI provider interface
+  modules/scheduled/  scheduled messages: parsing, approval flow, sending, commands
   modules/monitor/    website monitors: storage, checks, down/up alerts, commands
   modules/focus/      focus sessions: parsing, storage and stats, end-of-session notice, commands
   modules/briefing/   daily briefing: settings store, message builder, scheduler, commands
@@ -253,4 +271,5 @@ Deployment guide will be extended once more features land.
 6. ✅ Assistant name, help menu, natural-language understanding (rule-based; AI provider interface ready)
 7. ✅ Focus mode
 8. ✅ Website monitoring
-9. Scheduled messages, message assistant, smart search
+9. ✅ Scheduled messages (with approval)
+10. Message assistant, smart search

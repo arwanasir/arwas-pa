@@ -26,6 +26,9 @@ import { registerFocusCommands } from "./modules/focus/commands.js";
 import { MonitorStore } from "./modules/monitor/store.js";
 import { httpCheck } from "./modules/monitor/check.js";
 import { registerMonitorCommands } from "./modules/monitor/commands.js";
+import { ScheduledStore } from "./modules/scheduled/store.js";
+import { registerScheduledCommands } from "./modules/scheduled/commands.js";
+import type { ScheduledJobDeps } from "./modules/scheduled/send.js";
 import { registerAssistantCommands } from "./modules/assistant/commands.js";
 import { STATUSES, STATUS_EMOJI, isStatus, type Status } from "./modules/availability/statuses.js";
 
@@ -40,6 +43,24 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
   const briefing = new BriefingStore(db);
   const focus = new FocusStore(db);
   const monitors = new MonitorStore(db);
+  const scheduled = new ScheduledStore(db);
+  /** Your own business connection, if the assistant is connected with permission to reply. */
+  const ownConnection = () => store.getConnections().find((c) => c.user_id === config.ownerId && c.is_enabled && c.can_reply);
+  /** Sends a message as you. Only used for scheduled messages that you approved. */
+  const sendAsOwner = async (api: Api, chatId: number, text: string): Promise<void> => {
+    const c = ownConnection();
+    if (!c) throw new Error("I am not connected to your account with permission to reply");
+    await api.sendMessage(chatId, text, { business_connection_id: c.id });
+  };
+  const scheduledDeps = (api: Api): ScheduledJobDeps => ({
+    store: scheduled,
+    sendMessage: (chatId, text) => sendAsOwner(api, chatId, text),
+    now,
+    tz: config.timezone,
+    notify: async (html, keyboard) => {
+      await api.sendMessage(config.ownerId, html, { parse_mode: "HTML", reply_markup: keyboard });
+    },
+  });
   const now = () => Date.now();
   const buildNow = (at: number): string =>
     buildBriefing({ reminders, tasks, notes, status: (t) => store.getState(t) }, briefing.getConfig(), at, config.timezone);
@@ -59,6 +80,7 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
       tasks,
       focus,
       monitor: { store: monitors, check: httpCheck },
+      scheduled: { store: scheduled, sendMessage: (chatId, text) => sendAsOwner(api, chatId, text) },
       briefing: { store: briefing, build: buildNow, keyboard: briefingKeyboard },
       now,
       tz: config.timezone,
@@ -352,6 +374,14 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
   registerBriefingCommands(owner, { store: briefing, build: buildNow, now });
   registerFocusCommands(owner, { store: focus, availability: store, now, tz: config.timezone, afterStatusChange: tick });
   registerMonitorCommands(owner, { store: monitors, now });
+  registerScheduledCommands(owner, {
+    store: scheduled,
+    chats: () => store.knownChats(),
+    canSend: () => !!ownConnection(),
+    now,
+    tz: config.timezone,
+    jobDeps: (ctx) => scheduledDeps(ctx.api),
+  });
   registerAssistantCommands(owner, {
     name: config.assistantName,
     now,

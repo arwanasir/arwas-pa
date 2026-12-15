@@ -115,6 +115,10 @@ export class AvailabilityStore {
       )
       .all(limit) as never;
   }
+  /** Every private chat that has written to you, newest first, with the time of the last incoming message. */
+  knownChats(limit = 200): { chat_id: number; name: string; username: string | null; last_seen: number }[] {
+    return this.db.prepare("SELECT chat_id, name, username, last_seen FROM known_chats ORDER BY last_seen DESC LIMIT ?").all(limit) as never;
+  }
   lastReplyAt(chatId: number): number | null {
     const r = this.db.prepare("SELECT last_reply_at AS t FROM auto_reply_log WHERE chat_id = ?").get(chatId) as
       | { t: number }

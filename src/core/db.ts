@@ -161,6 +161,22 @@ const MIGRATIONS: string[] = [
     created_at INTEGER NOT NULL
   );
   `,
+  // 10: scheduled messages (text is erased as soon as a message is finished)
+  `
+  CREATE TABLE scheduled_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    chat_id INTEGER NOT NULL,
+    chat_name TEXT NOT NULL,
+    text TEXT NOT NULL,
+    send_at INTEGER NOT NULL,
+    mode TEXT,                                  -- auto | ask (set when approved)
+    state TEXT NOT NULL DEFAULT 'draft',        -- draft | approved | asking | sending | sent | cancelled | skipped | expired | failed
+    attempts INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    prompted_at INTEGER,
+    finished_at INTEGER
+  );
+  `,
 ];
 
 export function openDb(path: string): Db {

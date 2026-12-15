@@ -53,6 +53,14 @@ const PAGES: Record<string, { label: string; text: string }> = {
       "<b>Website monitoring</b>\n/monitor add example.com (checks every 5 minutes)\n/monitor add https://myblog.com every 10m My blog\n/monitors to see them, pause, resume, check now or remove\n" +
       "I message you when a site goes down (after 2 failed checks in a row) and when it is back.\nSay: <i>monitor example.com</i>, <i>are my websites up?</i>",
   },
+  schedule: {
+    label: "📅 Scheduled",
+    text:
+      "<b>Scheduled messages</b>\n/schedule tomorrow at 9am to Sara: Good luck with your exam!\n" +
+      "I show you the exact message, person and time. <b>Nothing is sent unless you approve it.</b> You choose: send automatically at that time, or ask you first.\n" +
+      "/scheduled to see or cancel them.\n" +
+      "Telegram only lets me send in chats where the person wrote to you in the last 24 hours. If a send fails I message you the text.",
+  },
   briefing: {
     label: "☀️ Briefing",
     text: "<b>Daily briefing</b>\n/briefing for settings (time and sections), /briefing on|off, /briefing now\nSay: <i>what's my day look like?</i>",

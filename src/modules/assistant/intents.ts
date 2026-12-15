@@ -37,6 +37,11 @@ export function detectIntent(raw: string): Intent | null {
 
   if (/^(help|menu|what can you do|what do you do|who are you|show me the menu)$/.test(t)) return { kind: "command", command: "/help" };
 
+  // --- scheduled messages (original text: names are case-sensitive for people) ---
+  const sch = raw.trim().match(/^(?:please\s+)?schedule\s+(?:a\s+)?(?:message|text)\s+(.+)$/i);
+  if (sch) return { kind: "command", command: `/schedule ${sch[1]}` };
+  if (/^(show|list|see|what are) (my )?(scheduled|waiting) (messages|texts)$|^what messages are scheduled$/.test(t)) return { kind: "command", command: "/scheduled" };
+
   // --- website monitoring ---
   // uses the original text: web addresses are case-sensitive
   const mon = raw.trim().replace(/[!?]+$/, "").match(/^(?:please )?(?:monitor|watch|keep an eye on)\s+(?:my (?:website|site)\s+)?(\S+\.\S+|https?:\/\/\S+)(.*)$/i);
