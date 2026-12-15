@@ -21,3 +21,12 @@ export function formatDuration(ms: number): string {
   const m = mins % 60;
   return [d && `${d}d`, h && `${h}h`, m && `${m}m`].filter(Boolean).join(" ");
 }
+
+/** Like parseDuration but also understands words: "25 minutes", "2 hours", "an hour", "half an hour", "1h 30m". */
+export function parseLooseDuration(input: string): number | null {
+  let d = input.toLowerCase().trim();
+  d = d.replace(/\bhalf an hour\b/g, "30m").replace(/\ban?\s+hour\b/g, "1h");
+  d = d.replace(/(\d+)\s*(?:hours?|hrs?)\b/g, "$1h").replace(/(\d+)\s*(?:minutes?|mins?)\b/g, "$1m").replace(/(\d+)\s*days?\b/g, "$1d");
+  d = d.replace(/\band\b/g, "");
+  return parseDuration(d);
+}

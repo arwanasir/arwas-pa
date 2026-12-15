@@ -21,6 +21,8 @@ import { formatDuration, parseDuration } from "./core/duration.js";
 import { AvailabilityStore } from "./modules/availability/store.js";
 import { handleGroupMessage } from "./modules/availability/group.js";
 import { handleBusinessMessage } from "./modules/availability/business.js";
+import { FocusStore } from "./modules/focus/store.js";
+import { registerFocusCommands } from "./modules/focus/commands.js";
 import { registerAssistantCommands } from "./modules/assistant/commands.js";
 import { STATUSES, STATUS_EMOJI, isStatus, type Status } from "./modules/availability/statuses.js";
 
@@ -33,6 +35,7 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
   const notes = new NoteStore(db);
   const journal = new JournalStore(db);
   const briefing = new BriefingStore(db);
+  const focus = new FocusStore(db);
   const now = () => Date.now();
   const buildNow = (at: number): string =>
     buildBriefing({ reminders, tasks, notes, status: (t) => store.getState(t) }, briefing.getConfig(), at, config.timezone);
@@ -50,6 +53,7 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
     await runScheduledJobs({
       reminders,
       tasks,
+      focus,
       briefing: { store: briefing, build: buildNow, keyboard: briefingKeyboard },
       now,
       tz: config.timezone,
@@ -341,6 +345,7 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
   registerReminderCommands(owner, { store: reminders, now, tz: config.timezone });
   registerNoteCommands(owner, { store: notes, now, tz: config.timezone });
   registerBriefingCommands(owner, { store: briefing, build: buildNow, now });
+  registerFocusCommands(owner, { store: focus, availability: store, now, tz: config.timezone, afterStatusChange: tick });
   registerAssistantCommands(owner, {
     name: config.assistantName,
     now,

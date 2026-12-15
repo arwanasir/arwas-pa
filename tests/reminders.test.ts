@@ -161,6 +161,7 @@ describe("heartbeat", () => {
   it("fires both due reminders and task notices", async () => {
     const { runScheduledJobs } = await import("../src/core/jobs.js");
     const { TaskStore } = await import("../src/modules/tasks/store.js");
+    const { FocusStore } = await import("../src/modules/focus/store.js");
     const { BriefingStore } = await import("../src/modules/briefing/store.js");
     const { InlineKeyboard } = await import("grammy");
     const db = openDb(":memory:");
@@ -169,8 +170,8 @@ describe("heartbeat", () => {
     reminders.create("Water", NOW - 60_000, null, NOW - 120_000);
     tasks.create("Report", "work", NOW + 3 * 3_600_000, NOW - 2 * 86_400_000);
     const sent: string[] = [];
-    const out = await runScheduledJobs({ reminders, tasks, now: () => NOW, tz: TZ, send: async (h) => { sent.push(h); }, briefing: { store: new BriefingStore(db), build: () => "x", keyboard: () => new InlineKeyboard() } });
-    expect(out).toEqual({ reminders: 1, taskNotices: 1, briefing: false });
+    const out = await runScheduledJobs({ reminders, tasks, now: () => NOW, tz: TZ, send: async (h) => { sent.push(h); }, focus: new FocusStore(db), briefing: { store: new BriefingStore(db), build: () => "x", keyboard: () => new InlineKeyboard() } });
+    expect(out).toEqual({ reminders: 1, taskNotices: 1, briefing: false, focusEnds: 0 });
     expect(sent).toHaveLength(2);
   });
 });

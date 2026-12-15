@@ -37,6 +37,13 @@ export function detectIntent(raw: string): Intent | null {
 
   if (/^(help|menu|what can you do|what do you do|who are you|show me the menu)$/.test(t)) return { kind: "command", command: "/help" };
 
+  // --- focus mode ---
+  if (/^(stop|end|cancel|finish) (my )?(focus|pomodoro)( session| mode)?$|^i'?m done focusing$/.test(t)) return { kind: "command", command: "/focus stop" };
+  if (/^(focus|pomodoro)( stats| statistics)$|^(how much|how long) (did i|have i) (focus|focused)( today| this week)?$/.test(t)) return { kind: "command", command: "/focus stats" };
+  if (/^(start |begin )?(a )?(focus|pomodoro)( session| mode| time)?$|^(how much )?time left( in focus)?$|^how long (is|until) (left|my focus ends)$/.test(t)) return { kind: "command", command: "/focus" };
+  const fo = t.match(/^(?:start |begin )?(?:a )?(?:focus(?: session| mode)?|pomodoro)(?: for)? (\d.*|an? hour.*|half an hour.*)$|^(?:let'?s |i want to |i'?m going to |i will )?focus for (\d.*|an? hour.*|half an hour.*)$/);
+  if (fo) return { kind: "command", command: `/focus ${(fo[1] ?? fo[2])!.trim()}` };
+
   // --- availability ---
   if (/^(what'?s my status|what is my status|am i online|am i offline|my status|status)$/.test(t)) return { kind: "command", command: "/status" };
   if (/^(i'?m|i am) back$|^back online$/.test(t)) return { kind: "command", command: "/online" };

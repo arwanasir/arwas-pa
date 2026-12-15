@@ -1,6 +1,8 @@
 import type { InlineKeyboard } from "grammy";
 import { maybeSendBriefing } from "../modules/briefing/scheduler.js";
 import type { BriefingStore } from "../modules/briefing/store.js";
+import { sendFocusEnds } from "../modules/focus/notify.js";
+import type { FocusStore } from "../modules/focus/store.js";
 import { fireDueReminders } from "../modules/reminders/scheduler.js";
 import type { ReminderStore } from "../modules/reminders/store.js";
 import { sendTaskNotices } from "../modules/tasks/notify.js";
@@ -9,6 +11,7 @@ import type { TaskStore } from "../modules/tasks/store.js";
 export interface JobDeps {
   reminders: ReminderStore;
   tasks: TaskStore;
+  focus: FocusStore;
   briefing: { store: BriefingStore; build: (now: number) => string; keyboard: () => InlineKeyboard };
   now: () => number;
   tz: string;
@@ -19,6 +22,7 @@ export interface JobResult {
   reminders: number;
   taskNotices: number;
   briefing: boolean;
+  focusEnds: number;
 }
 
 /** Everything that must happen on the 30-second heartbeat, besides away-sessions. */
@@ -27,5 +31,6 @@ export async function runScheduledJobs(d: JobDeps): Promise<JobResult> {
   const taskNotices = await sendTaskNotices({ store: d.tasks, ...base });
   const reminders = await fireDueReminders({ store: d.reminders, ...base });
   const briefing = await maybeSendBriefing({ ...d.briefing, ...base });
-  return { reminders, taskNotices, briefing };
+  const focusEnds = await sendFocusEnds({ store: d.focus, ...base });
+  return { reminders, taskNotices, briefing, focusEnds };
 }

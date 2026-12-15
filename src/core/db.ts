@@ -132,6 +132,20 @@ const MIGRATIONS: string[] = [
   ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;
   UPDATE notes SET pinned = 1 WHERE category = 'important';
   `,
+  // 8: focus sessions
+  `
+  CREATE TABLE focus_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    label TEXT NOT NULL DEFAULT '',
+    started_at INTEGER NOT NULL,
+    planned_ms INTEGER NOT NULL,
+    ended_at INTEGER,
+    actual_ms INTEGER,
+    state TEXT NOT NULL DEFAULT 'active',      -- active | done | stopped
+    status_since INTEGER                          -- set when this session changed your status to busy
+  );
+  CREATE INDEX idx_focus_started ON focus_sessions(started_at);
+  `,
 ];
 
 export function openDb(path: string): Db {
