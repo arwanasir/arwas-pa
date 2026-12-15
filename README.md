@@ -60,10 +60,29 @@ Requires Node 22.13+ (uses the built-in SQLite, so no database server to install
 | `/groups` | Buttons to allow / block the groups I have seen (or send `/allowhere` / `/blockhere` inside a group) |
 | `/missed` | Who wrote while you were away (or during your last time away), with links to open each chat and a "Handled" button |
 | `/tag` | Tap a chat to cycle its category: personal / work / other (used in the summary) |
+| `/remind <when and what>` | Create a reminder. You can also just write a sentence: `remind me tomorrow at 10 AM to submit my internship report` |
+| `/reminders` | List open reminders with ✅ complete and 🗑 delete buttons (delete asks to confirm) |
+| `/remedit <id> <new time and/or wording>` | Edit a reminder, e.g. `/remedit 3 friday 5pm` |
 | `/groupcooldown <minutes>` | Minimum gap between replies in one group (default 30) |
 
 Auto-reply rules: private chats only (never groups/channels), never to bots, never while you're online,
 never in excluded chats, at most once per cooldown per chat, and not in a chat where you wrote in the last 30 minutes.
+
+## Reminders
+
+Write naturally, in English. Examples that work:
+
+- `remind me tomorrow at 10 AM to submit my internship report`
+- `remind me to call mom on friday at 5pm`
+- `/remind in 2 hours drink water`
+- Recurring: `remind me every monday at 8am to go to the gym`, `every weekday at 9`, `every 2 hours`, `daily`, `every monday and thursday`, `monthly`
+
+Rules: a day without a time means 09:00; a time without a day means the next time it happens; the past is rejected.
+When a reminder is due you get a message with ✅ Done, 💤 10 min and 💤 1 hour buttons.
+A one-off reminder stays in /reminders (marked 🔔) until you tick it off. Recurring ones keep repeating until you delete them.
+If the bot was off when a reminder came due, it is delivered as soon as the bot is back (marked "was due ...").
+Dates are understood by the free open-source `chrono-node` library, so there are no AI costs. Times use your `TIMEZONE` (daylight saving handled).
+Reminders are checked every 30 seconds, so delivery can be up to about 30 seconds late.
 
 ## Away tracking and welcome-back summary
 
@@ -102,6 +121,7 @@ src/
     store.ts          database access
     business.ts       handles one incoming business message
     group.ts          handles @mentions in allowed groups
+  modules/reminders/  natural-language parsing, recurrence, storage, scheduler, commands
   modules/away/       away sessions, per-chat counts, summary text
 tests/                vitest
 ```

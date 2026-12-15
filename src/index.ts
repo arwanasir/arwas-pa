@@ -28,6 +28,8 @@ async function main(): Promise<void> {
     { command: "online", description: "Go online" },
     { command: "offline", description: "Go offline" },
     { command: "busy", description: "Set busy" },
+    { command: "remind", description: "Create a reminder" },
+    { command: "reminders", description: "Your reminders" },
     { command: "missed", description: "Who wrote while I was away" },
     { command: "autoreply", description: "Turn auto-replies on/off" },
     { command: "chats", description: "Choose chats for auto-replies" },
