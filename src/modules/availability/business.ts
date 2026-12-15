@@ -47,6 +47,7 @@ export async function handleBusinessMessage(msg: IncomingBusinessMessage, d: Bus
   if (msg.chat.type === "private" && !(msg.from?.is_bot ?? false) && state.status !== "online") {
     d.track?.(chatId, "private", msg.messageId ?? null);
   }
+  const stage = store.replyStage(chatId, state.since);
   const decision = decideAutoReply({
     now,
     autoReplyEnabled: store.isAutoReplyEnabled(),
@@ -57,7 +58,9 @@ export async function handleBusinessMessage(msg: IncomingBusinessMessage, d: Bus
     senderIsOwner,
     chatRule: store.getRule(chatId),
     mode: store.getMode(),
-    lastReplyAt: store.lastReplyAt(chatId),
+    lastReplyAt: stage.lastAt,
+    replyCount: stage.count,
+    followUpText: store.getFollowUp(state.status),
     lastOwnerMsgAt: store.lastOwnerMsgAt(chatId),
     cooldownMs: store.getCooldownMs(),
     ownerActiveWindowMs: store.ownerActiveWindowMs,
@@ -66,6 +69,6 @@ export async function handleBusinessMessage(msg: IncomingBusinessMessage, d: Bus
   if (!conn.can_reply) return { replied: false, reason: "no permission to reply" };
 
   await d.sendReply(msg.businessConnectionId, chatId, decision.text);
-  store.markReplied(chatId, now);
+  store.markReplied(chatId, now, state.since);
   return { replied: true };
 }

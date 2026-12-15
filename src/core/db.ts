@@ -177,6 +177,12 @@ const MIGRATIONS: string[] = [
     finished_at INTEGER
   );
   `,
+  // 11: a different follow-up message when the same person writes again while you are still away
+  `
+  ALTER TABLE auto_reply_log ADD COLUMN reply_count INTEGER NOT NULL DEFAULT 1;
+  ALTER TABLE auto_reply_log ADD COLUMN episode INTEGER NOT NULL DEFAULT 0;
+  CREATE TABLE status_followups (status TEXT PRIMARY KEY, text TEXT NOT NULL);
+  `,
 ];
 
 export function openDb(path: string): Db {

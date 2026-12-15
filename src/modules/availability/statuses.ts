@@ -25,6 +25,16 @@ export const DEFAULT_MESSAGES: Record<Exclude<Status, "online">, string> = {
     "Hello! Arwa is on vacation and may take a while to reply. Please leave your message and she'll get back to you when she returns. Thank you!",
 };
 
+/** Sent once if the same person writes again while you are still in the same status. */
+export const DEFAULT_FOLLOWUPS: Record<Exclude<Status, "online">, string> = {
+  offline: "Arwa is still offline. I've noted that you wrote again, and I'll remind her to reply when she's back.",
+  busy: "Arwa is still busy. I've noted that you wrote again, and I'll remind her to reply when she's back.",
+  studying: "Arwa is still studying. I've noted that you wrote again, and I'll remind her to reply when she's done.",
+  working: "Arwa is still working. I've noted that you wrote again, and I'll remind her to reply when she's done.",
+  sleeping: "Arwa is still asleep. I've noted that you wrote again, and I'll remind her to reply when she wakes up.",
+  vacation: "Arwa is still on vacation. I've noted that you wrote again, and I'll remind her to reply when she's back.",
+};
+
 export function isStatus(s: string): s is Status {
   return (STATUSES as readonly string[]).includes(s);
 }

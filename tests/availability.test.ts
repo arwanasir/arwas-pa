@@ -3,7 +3,7 @@ import { openDb } from "../src/core/db.js";
 import { AvailabilityStore } from "../src/modules/availability/store.js";
 import { decideAutoReply, type ReplyContext } from "../src/modules/availability/decide.js";
 import { handleBusinessMessage } from "../src/modules/availability/business.js";
-import { DEFAULT_MESSAGES } from "../src/modules/availability/statuses.js";
+import { DEFAULT_FOLLOWUPS, DEFAULT_MESSAGES } from "../src/modules/availability/statuses.js";
 
 const OWNER = 111;
 const base: ReplyContext = {
@@ -29,6 +29,14 @@ describe("decideAutoReply", () => {
     ["owner recently active", { lastOwnerMsgAt: 1_000_000 - 1000 }],
   ])("stays silent: %s", (_n, patch) => {
     expect(decideAutoReply({ ...base, ...patch }).reply).toBe(false);
+  });
+  it("counts replies: status text, then follow-up after the wait, then nothing", () => {
+    const c = { ...base, followUpText: "again", replyCount: 0 };
+    expect(decideAutoReply(c)).toEqual({ reply: true, text: "hi" });
+    expect(decideAutoReply({ ...c, replyCount: 1, lastReplyAt: 1_000_000 - 1000 })).toEqual({ reply: false, reason: "cooldown" });
+    expect(decideAutoReply({ ...c, replyCount: 1, lastReplyAt: 1_000_000 - 61_000 })).toEqual({ reply: true, text: "again" });
+    expect(decideAutoReply({ ...c, replyCount: 2, lastReplyAt: 0 }).reply).toBe(false);
+    expect(decideAutoReply({ ...c, replyCount: 1, followUpText: null, lastReplyAt: 0 }).reply).toBe(false);
   });
   it("replies again after cooldown, and in selected mode when included", () => {
     expect(decideAutoReply({ ...base, lastReplyAt: 1_000_000 - 61_000 }).reply).toBe(true);
@@ -59,14 +67,65 @@ describe("handleBusinessMessage", () => {
     expect(sent).toEqual([]);
   });
 
-  it("sends the offline message once, then respects cooldown", async () => {
+  it("sends the offline message once, then waits before the follow-up", async () => {
     store.setStatus("offline", t, null);
     await handleBusinessMessage(msg(), deps());
     await handleBusinessMessage(msg(), deps());
     expect(sent).toEqual([DEFAULT_MESSAGES.offline]);
     t += store.getCooldownMs() + 1;
     await handleBusinessMessage(msg(), deps());
-    expect(sent).toHaveLength(2);
+    expect(sent).toEqual([DEFAULT_MESSAGES.offline, DEFAULT_FOLLOWUPS.offline]);
+  });
+
+  it("sends a different follow-up the second time, then stays quiet", async () => {
+    store.setStatus("busy", t, null);
+    await handleBusinessMessage(msg(), deps());
+    t += store.getCooldownMs() + 1;
+    await handleBusinessMessage(msg(), deps());
+    t += 10 * store.getCooldownMs();
+    await handleBusinessMessage(msg(), deps());
+    await handleBusinessMessage(msg(), deps());
+    expect(sent).toEqual([DEFAULT_MESSAGES.busy, DEFAULT_FOLLOWUPS.busy]);
+    expect(sent[0]).not.toBe(sent[1]);
+  });
+
+  it("each person gets their own first message and follow-up", async () => {
+    store.setStatus("busy", t, null);
+    await handleBusinessMessage(msg(), deps());
+    await handleBusinessMessage(msg({ chat: { id: 6, type: "private", first_name: "Eve" }, from: { id: 6, is_bot: false } }), deps());
+    expect(sent).toEqual([DEFAULT_MESSAGES.busy, DEFAULT_MESSAGES.busy]);
+  });
+
+  it("a new status starts over with the status message", async () => {
+    store.setStatus("busy", t, null);
+    await handleBusinessMessage(msg(), deps());
+    t += store.getCooldownMs() + 1;
+    await handleBusinessMessage(msg(), deps());
+    t += 1000;
+    store.setStatus("studying", t, null);
+    t += 1000;
+    await handleBusinessMessage(msg(), deps());
+    expect(sent.at(-1)).toBe(DEFAULT_MESSAGES.studying);
+    expect(sent).toHaveLength(3);
+  });
+
+  it("uses custom follow-ups and can turn them off", async () => {
+    store.setFollowUp("busy", "Still busy, I will remind her!");
+    store.setStatus("busy", t, null);
+    await handleBusinessMessage(msg(), deps());
+    t += store.getCooldownMs() + 1;
+    await handleBusinessMessage(msg(), deps());
+    expect(sent.at(-1)).toBe("Still busy, I will remind her!");
+
+    sent = [];
+    store.setFollowUpEnabled(false);
+    t += 1000;
+    store.setStatus("busy", t, null);
+    t += 1000;
+    await handleBusinessMessage(msg(), deps());
+    t += store.getCooldownMs() + 1;
+    await handleBusinessMessage(msg(), deps());
+    expect(sent).toEqual([DEFAULT_MESSAGES.busy]);
   });
 
   it("uses custom per-status messages", async () => {

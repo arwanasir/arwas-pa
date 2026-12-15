@@ -17,6 +17,10 @@ export interface ReplyContext {
   cooldownMs: number;
   /** If the owner wrote in this chat within this window, stay quiet. */
   ownerActiveWindowMs: number;
+  /** Private chats: auto-replies already sent in this away period (undefined = old behaviour: cooldown only). */
+  replyCount?: number;
+  /** Private chats: the different message for the second reply, or null if follow-ups are off. */
+  followUpText?: string | null;
   /** Groups only: Arwa explicitly allowed this group. */
   groupAllowed?: boolean;
   /** Groups only: the message mentions Arwa or replies to one of her messages. */
@@ -43,6 +47,15 @@ export function decideAutoReply(c: ReplyContext): Decision {
   }
   if (c.lastOwnerMsgAt !== null && c.now - c.lastOwnerMsgAt < c.ownerActiveWindowMs) {
     return no("owner active in this chat");
+  }
+  if (c.replyCount !== undefined && !isGroup) {
+    // 1st message: the status text. 2nd (after a wait): a different follow-up. After that: silence.
+    if (c.replyCount === 0) return { reply: true, text: c.statusText };
+    if (c.replyCount === 1 && c.followUpText) {
+      if (c.lastReplyAt !== null && c.now - c.lastReplyAt < c.cooldownMs) return no("cooldown");
+      return { reply: true, text: c.followUpText };
+    }
+    return no(c.followUpText ? "already sent the follow-up" : "already replied (follow-ups off)");
   }
   if (c.lastReplyAt !== null && c.now - c.lastReplyAt < c.cooldownMs) return no("cooldown");
   return { reply: true, text: c.statusText };
