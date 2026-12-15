@@ -43,6 +43,30 @@ const MIGRATIONS: string[] = [
     last_seen INTEGER NOT NULL
   );
   `,
+  // 3: away tracking (counts and timestamps only, never message text)
+  `
+  CREATE TABLE away_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    status TEXT NOT NULL,
+    started_at INTEGER NOT NULL,
+    ended_at INTEGER
+  );
+  CREATE TABLE away_chats (
+    session_id INTEGER NOT NULL REFERENCES away_sessions(id) ON DELETE CASCADE,
+    chat_id INTEGER NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('private','group')),
+    count INTEGER NOT NULL,
+    first_at INTEGER NOT NULL,
+    last_at INTEGER NOT NULL,
+    last_message_id INTEGER,
+    handled INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (session_id, chat_id)
+  );
+  CREATE TABLE chat_categories (
+    chat_id INTEGER PRIMARY KEY,
+    category TEXT NOT NULL CHECK (category IN ('personal','work','other'))
+  );
+  `,
 ];
 
 export function openDb(path: string): Db {

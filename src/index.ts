@@ -8,10 +8,16 @@ async function main(): Promise<void> {
   const config = loadConfig();
   setLogLevel(config.logLevel);
   const db = openDb(config.dbPath);
-  const bot = createBot(config, db);
+  const { bot, tick } = createBot(config, db);
+
+  // Every 30s: notice when a timed status ran out and send the welcome-back summary.
+  const timer = setInterval(() => {
+    tick().catch((e) => logger.error("Background tick failed", e instanceof Error ? e.message : e));
+  }, 30_000);
 
   const stop = () => {
     logger.info("Shutting down");
+    clearInterval(timer);
     void bot.stop();
   };
   process.once("SIGINT", stop);
@@ -22,6 +28,7 @@ async function main(): Promise<void> {
     { command: "online", description: "Go online" },
     { command: "offline", description: "Go offline" },
     { command: "busy", description: "Set busy" },
+    { command: "missed", description: "Who wrote while I was away" },
     { command: "autoreply", description: "Turn auto-replies on/off" },
     { command: "chats", description: "Choose chats for auto-replies" },
   ]);

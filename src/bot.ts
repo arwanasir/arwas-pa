@@ -1,4 +1,6 @@
-import { Bot, InlineKeyboard } from "grammy";
+import { Bot, InlineKeyboard, type Api } from "grammy";
+import { AwayStore, type AwaySession } from "./modules/away/store.js";
+import { CATEGORY_LABEL, formatChatList, formatSummary } from "./modules/away/summary.js";
 import type { Config } from "./core/config.js";
 import type { Db } from "./core/db.js";
 import { logger } from "./core/logger.js";
@@ -8,10 +10,32 @@ import { handleGroupMessage } from "./modules/availability/group.js";
 import { handleBusinessMessage } from "./modules/availability/business.js";
 import { STATUSES, STATUS_EMOJI, isStatus, type Status } from "./modules/availability/statuses.js";
 
-export function createBot(config: Config, db: Db): Bot {
+export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promise<void> } {
   const bot = new Bot(config.botToken);
   const store = new AvailabilityStore(db);
+  const away = new AwayStore(db, store);
   const now = () => Date.now();
+
+  // ---- Welcome-back summary ----
+  const sendSummary = async (api: Api, session: AwaySession): Promise<void> => {
+    const chats = away.chatsFor(session.id);
+    const kb = chats.length ? new InlineKeyboard().text("📋 Show conversations", `away:list:${session.id}`) : undefined;
+    await api.sendMessage(config.ownerId, formatSummary(session, chats, now()), { parse_mode: "HTML", reply_markup: kb });
+  };
+  /** Keeps away-sessions in sync (also catches timed statuses that ran out) and sends the summary when you are back. */
+  const tick = async (api: Api): Promise<void> => {
+    const closed = away.sync(now());
+    if (closed) await sendSummary(api, closed);
+  };
+
+  const listView = (sessionId: number) => {
+    const chats = away.chatsFor(sessionId);
+    const kb = new InlineKeyboard();
+    for (const c of chats.filter((x) => !x.handled).slice(0, 10)) {
+      kb.text(`✅ Handled: ${c.name.slice(0, 20)}`, `away:done:${sessionId}:${c.chat_id}`).row();
+    }
+    return { text: formatChatList(chats, config.timezone), kb };
+  };
 
   // ---- Business updates (messages people send to Arwa's personal account) ----
   bot.on("business_connection", async (ctx) => {
@@ -41,11 +65,13 @@ export function createBot(config: Config, db: Db): Bot {
           businessConnectionId: m.business_connection_id!,
           chat: m.chat,
           from: m.from,
+          messageId: m.message_id,
         },
         {
           store,
           ownerId: config.ownerId,
           now,
+          track: (chatId, kind, messageId) => away.record(now(), chatId, kind, messageId),
           sendReply: async (connId, chatId, text) => {
             await ctx.api.sendMessage(chatId, text, { business_connection_id: connId });
           },
@@ -85,6 +111,7 @@ export function createBot(config: Config, db: Db): Bot {
           store,
           ownerId: config.ownerId,
           now,
+          track: (chatId, kind, messageId) => away.record(now(), chatId, kind, messageId),
           sendReply: async (chatId, text, replyTo) => {
             await ctx.api.sendMessage(chatId, text, {
               reply_parameters: { message_id: replyTo, allow_sending_without_reply: true },
@@ -155,7 +182,7 @@ export function createBot(config: Config, db: Db): Bot {
         "/status — see where things stand\n/autoreply on|off — instant kill switch\n" +
         "/setmsg <status> <text> — customise a reply\n/resetmsg <status>\n" +
         "/cooldown <minutes> — how often one chat may get an auto-reply\n" +
-        "/mode all|selected — who gets replies\n/chats — choose which private chats get replies\n/groups — choose which groups get replies (or send /allowhere inside a group)\n/groupcooldown <minutes>\n\n" +
+        "/mode all|selected — who gets replies\n/chats — choose which private chats get replies\n/missed — who wrote while you were away\n/tag — mark chats as personal / work / other\n/groups — choose which groups get replies (or send /allowhere inside a group)\n/groupcooldown <minutes>\n\n" +
         "More features are coming soon.",
       { parse_mode: "Markdown" },
     ),
@@ -170,11 +197,58 @@ export function createBot(config: Config, db: Db): Bot {
         if (duration === null) return ctx.reply("I couldn't read that duration, Arwa. Try `2h`, `30m` or `1d`.", { parse_mode: "Markdown" });
       }
       store.setStatus(s, now(), duration);
-      return ctx.reply(`${STATUS_EMOJI[s]} Done! You're now *${s}*${duration ? ` for ${formatDuration(duration)}` : ""}.`, {
+      await ctx.reply(`${STATUS_EMOJI[s]} Done! You're now *${s}*${duration ? ` for ${formatDuration(duration)}` : ""}.`, {
         parse_mode: "Markdown",
       });
+      await tick(ctx.api); // opens an away-session, or sends your welcome-back summary
     });
   }
+
+  owner.command("missed", async (ctx) => {
+    await tick(ctx.api);
+    const s = away.currentSession() ?? away.lastClosedSession();
+    if (!s) return ctx.reply("You haven't been away yet, Arwa, so there's nothing to show.");
+    const v = listView(s.id);
+    const head = s.ended_at ? "Your last time away:" : `You're ${s.status} right now. So far:`;
+    return ctx.reply(`${head}\n\n${v.text}\n\nTap a name to open the chat. I only keep counts and times, never the messages themselves.`, {
+      parse_mode: "HTML",
+      reply_markup: v.kb,
+      link_preview_options: { is_disabled: true },
+    });
+  });
+  owner.callbackQuery(/^away:list:(\d+)$/, async (ctx) => {
+    const v = listView(Number((ctx.match as unknown as string[])[1]));
+    await ctx.reply(v.text, { parse_mode: "HTML", reply_markup: v.kb, link_preview_options: { is_disabled: true } });
+    await ctx.answerCallbackQuery();
+  });
+  owner.callbackQuery(/^away:done:(\d+):(-?\d+)$/, async (ctx) => {
+    const [, sid, cid] = ctx.match as unknown as [string, string, string];
+    away.setHandled(Number(sid), Number(cid), true);
+    const v = listView(Number(sid));
+    await ctx.editMessageText(v.text, { parse_mode: "HTML", reply_markup: v.kb, link_preview_options: { is_disabled: true } });
+    await ctx.answerCallbackQuery("Marked as handled");
+  });
+
+  const tagView = () => {
+    const kb = new InlineKeyboard();
+    const items = [
+      ...store.recentChats(10).map((c) => ({ id: c.chat_id, name: c.name })),
+      ...store.listGroups(5).filter((g) => g.allowed).map((g) => ({ id: g.chat_id, name: g.title })),
+    ];
+    if (!items.length) return { text: "No chats yet. Once people write to you I'll list them here.", kb: undefined };
+    for (const i of items) kb.text(`${CATEGORY_LABEL[away.getCategory(i.id)]} · ${i.name.slice(0, 22)}`, `tag:${i.id}`).row();
+    return { text: "Tap a chat to switch its category: personal → work → other. This is used in your welcome-back summary.", kb };
+  };
+  owner.command("tag", (ctx) => {
+    const v = tagView();
+    return ctx.reply(v.text, { reply_markup: v.kb });
+  });
+  owner.callbackQuery(/^tag:(-?\d+)$/, async (ctx) => {
+    away.cycleCategory(Number((ctx.match as unknown as string[])[1]));
+    const v = tagView();
+    await ctx.editMessageText(v.text, { reply_markup: v.kb });
+    await ctx.answerCallbackQuery("Saved");
+  });
 
   owner.command("status", (ctx) => ctx.reply(statusText(), { parse_mode: "Markdown" }));
 
@@ -246,7 +320,7 @@ export function createBot(config: Config, db: Db): Bot {
   });
 
   bot.catch((err) => logger.error("Unhandled bot error", err.message));
-  return bot;
+  return { bot, tick: () => tick(bot.api) };
 }
 
 export type { Status };
