@@ -128,7 +128,7 @@ Forward me a message and tap what you want, or reply to a message with a command
 | | |
 |---|---|
 | 📖 Explain, `/explain` | What it means, what the sender wants, whether it needs an answer |
-| 🌍 Translate, `/translate`, `/translate French: text` | Into your default language (`/lang Amharic` sets it; default English) |
+| 🌍 Translate, `/translate`, `/translate French: text` | By default English → Arabic and anything else → English. `/lang Arabic` fixes one language, `/lang auto` goes back |
 | 💬 Suggest reply, `/reply`, `/reply say I can't come` | Three short options: friendly, neutral, brief |
 | ✏️ Rewrite tone, `/rewrite formal <text>` | Tones: friendly, formal, polite, casual, short, confident |
 
@@ -144,7 +144,7 @@ You can also put the text right after the command instead of replying to a messa
 
 Set in `.env`:
 
-1. **Ollama (free, private, recommended).** Install it from ollama.com, run `ollama pull llama3.2`, then `AI_PROVIDER=ollama` (optional `AI_MODEL=llama3.2`). It runs on your own computer, so nothing leaves it. A laptop without a good graphics card is slow (several seconds per answer) and small models translate Amharic poorly; try a bigger model if your computer can run it.
+1. **Ollama (free, private, recommended).** Install it from ollama.com, run `ollama pull qwen2.5:3b`, then put `AI_PROVIDER=ollama` in `.env` (the model defaults to `qwen2.5:3b`). It runs on your own computer, so nothing leaves it. Qwen 2.5 is a good fit for English and Arabic. `qwen2.5:3b` (about 2 GB) runs on most laptops; with 16 GB of RAM, `ollama pull qwen2.5:7b` plus `AI_MODEL=qwen2.5:7b` gives clearly better Arabic. Without a good graphics card, answers take several seconds. Small models make mistakes, so double-check important translations.
 2. **Any OpenAI-compatible service**: `AI_PROVIDER=openai-compatible`, `AI_BASE_URL=...`, `AI_MODEL=...`, optionally `AI_API_KEY=...`. A local one (for example LM Studio at `http://localhost:1234/v1`) is fine. If the address is **not on your computer**, your messages travel to that company and I refuse to start unless you add `AI_CLOUD_OK=yes`. Check the service's price and privacy terms first; many have free tiers, some of them use your data for training. I have not chosen or signed up for any service.
 
 ## Scheduled messages

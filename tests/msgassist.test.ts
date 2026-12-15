@@ -145,10 +145,13 @@ describe("message assistant in the bot", () => {
     const t = makeBot(true);
     requests = []; mode = "ok"; answer = "ok";
     await t.say("/translate Salam, how are you?");
-    expect(requests.at(-1)!.body.messages[1].content).toContain("into English");
-    await t.say("/lang Amharic");
+    expect(requests.at(-1)!.body.messages[1].content).toContain("into Arabic; otherwise translate it into English");
+    await t.say("/lang Arabic");
     await t.say("/translate Hello friend");
-    expect(requests.at(-1)!.body.messages[1].content).toContain("into Amharic");
+    expect(requests.at(-1)!.body.messages[1].content).toContain("into Arabic.");
+    await t.say("/lang auto");
+    await t.say("/translate Hello friend");
+    expect(requests.at(-1)!.body.messages[1].content).toContain("otherwise translate it into English");
     await t.say("/translate French: Hello friend");
     expect(requests.at(-1)!.body.messages[1].content).toContain("into French");
   });

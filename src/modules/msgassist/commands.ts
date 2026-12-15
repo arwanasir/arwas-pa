@@ -14,13 +14,13 @@ interface Deps {
 
 const SETUP =
   "I need an AI helper for this, Arwa, and none is set up yet. Everything else I do works without one.\n\n" +
-  "Free and private option: install <b>Ollama</b> (ollama.com) on this computer, run <code>ollama pull llama3.2</code>, " +
+  "Free and private option: install <b>Ollama</b> (ollama.com) on this computer, run <code>ollama pull qwen2.5:3b</code>, " +
   "then put <code>AI_PROVIDER=ollama</code> in .env and restart me. Nothing leaves your computer that way. " +
   "More options are in the README (\"Message assistant\").";
 
 const USAGE =
   "Forward me a message, or reply to one with a command:\n" +
-  "• /explain: what does it mean?\n• /translate Amharic: (or just /translate)\n• /reply: suggest replies (add what you want to say: <code>/reply say I can't come</code>)\n" +
+  "• /explain: what does it mean?\n• /translate Arabic: (or just /translate: English becomes Arabic, anything else English)\n• /reply: suggest replies (add what you want to say: <code>/reply say I can't come</code>)\n" +
   "• /rewrite formal: change the tone of a message (tones: " + TONES.join(", ") + ")\n" +
   "You can also put the text right after the command, e.g. <code>/rewrite polite i cant come tmrw sorry</code>.";
 
@@ -43,8 +43,12 @@ const toneKeyboard = (key: string) => {
 
 class LangStore {
   constructor(private db: Db) {}
-  get(): string {
-    return (this.db.prepare("SELECT value FROM settings WHERE key = 'msg_lang'").get() as { value: string } | undefined)?.value ?? "English";
+  /** null = not chosen: translate English <-> Arabic. */
+  get(): string | null {
+    return (this.db.prepare("SELECT value FROM settings WHERE key = 'msg_lang'").get() as { value: string } | undefined)?.value ?? null;
+  }
+  clear(): void {
+    this.db.prepare("DELETE FROM settings WHERE key = 'msg_lang'").run();
   }
   set(v: string): void {
     this.db.prepare("INSERT INTO settings (key, value) VALUES ('msg_lang', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(v);
@@ -133,7 +137,7 @@ export function registerMessageAssistant(owner: Composer<Context>, d: Deps): voi
 
   owner.command("translate", async (ctx) => {
     let arg = ctx.match.trim();
-    let target = lang.get();
+    let target: string | null = lang.get();
     const m = arg.match(/^(?:to\s+)?([A-Za-z][A-Za-z ]{1,24}):\s*([\s\S]*)$/);
     if (m) {
       target = m[1]!.trim();
@@ -147,8 +151,19 @@ export function registerMessageAssistant(owner: Composer<Context>, d: Deps): voi
 
   owner.command("lang", async (ctx) => {
     const v = ctx.match.trim();
-    if (!v) return void (await ctx.reply(`I translate into <b>${esc(lang.get())}</b> by default. Change it with /lang Amharic`, { parse_mode: "HTML" }));
-    if (!/^[A-Za-z][A-Za-z ]{1,24}$/.test(v)) return void (await ctx.reply("Please give me a language name, e.g. /lang Amharic"));
+    const cur = lang.get();
+    if (!v)
+      return void (await ctx.reply(
+        cur
+          ? `I translate into <b>${esc(cur)}</b> by default. Change it with /lang Arabic, or /lang auto to go back to English ↔ Arabic.`
+          : "By default I translate English into Arabic, and anything else into English. To always use one language: /lang Arabic",
+        { parse_mode: "HTML" },
+      ));
+    if (v.toLowerCase() === "auto") {
+      lang.clear();
+      return void (await ctx.reply("Okay: English becomes Arabic, anything else becomes English."));
+    }
+    if (!/^[A-Za-z][A-Za-z ]{1,24}$/.test(v)) return void (await ctx.reply("Please give me a language name, e.g. /lang Arabic"));
     lang.set(v);
     await ctx.reply(`Okay, I'll translate into ${esc(v)} by default.`);
   });

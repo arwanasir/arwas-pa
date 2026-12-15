@@ -27,10 +27,14 @@ export function explainJob(text: string): Job {
   };
 }
 
-export function translateJob(text: string, language: string): Job {
+/** target = null means: English <-> Arabic (Arabic and other languages go to English, English goes to Arabic). */
+export function translateJob(text: string, target: string | null): Job {
+  const rule = target
+    ? `Translate the message into ${target.slice(0, 40)}.`
+    : "Translate the message: if it is in English, translate it into Arabic; otherwise translate it into English.";
   return {
     system: SYSTEM,
-    prompt: `Translate the message into ${language.slice(0, 40)}. Keep the meaning and tone. Output only the translation, nothing else.\n\n${wrap(text)}`,
+    prompt: `${rule} Keep the meaning and tone. Output only the translation, nothing else.\n\n${wrap(text)}`,
     maxTokens: 800,
   };
 }

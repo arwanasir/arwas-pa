@@ -36,7 +36,7 @@ export const noAi: AiProvider = {
 
 const TIMEOUT_MS = 90_000; // local models can be slow on a laptop
 const DEFAULT_OLLAMA_URL = "http://localhost:11434";
-const DEFAULT_OLLAMA_MODEL = "llama3.2";
+const DEFAULT_OLLAMA_MODEL = "qwen2.5:3b"; // small, understands Arabic and English; qwen2.5:7b is better if your computer can run it
 
 export const isLocalUrl = (url: string): boolean => {
   try {

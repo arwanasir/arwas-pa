@@ -124,7 +124,22 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
   bot.on("business_message", async (ctx) => {
     const m = ctx.businessMessage;
     try {
-      await handleBusinessMessage(
+      // If the bot was off when you connected it, we never heard about the connection.
+      // Ask Telegram about it so auto-replies work without reconnecting.
+      const connId = m.business_connection_id;
+      if (connId && !store.getConnections().some((x) => x.id === connId)) {
+        try {
+          const c = await ctx.api.getBusinessConnection(connId);
+          if (c?.user?.id === config.ownerId) {
+            const canReply = c.rights?.can_reply ?? (c as { can_reply?: boolean }).can_reply ?? false;
+            store.saveConnection(c.id, c.user.id, canReply, c.is_enabled);
+            logger.info(`Learned about your business connection from a message (can reply: ${canReply})`);
+          }
+        } catch (e) {
+          logger.warn("Could not look up the business connection", e instanceof Error ? e.message : e);
+        }
+      }
+      const outcome = await handleBusinessMessage(
         {
           businessConnectionId: m.business_connection_id!,
           chat: m.chat,
@@ -141,6 +156,8 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
           },
         },
       );
+      // No message text is logged, only the decision.
+      logger.info(outcome.replied ? "Business message: auto-reply sent" : `Business message: no reply (${outcome.reason ?? "unknown"})`);
     } catch (e) {
       logger.error("Failed to handle business message", e instanceof Error ? e.message : e);
     }

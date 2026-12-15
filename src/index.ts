@@ -1,10 +1,13 @@
 import "node:process";
+import { existsSync } from "node:fs";
 import { loadConfig } from "./core/config.js";
 import { openDb } from "./core/db.js";
 import { logger, setLogLevel } from "./core/logger.js";
 import { createBot } from "./bot.js";
 
 async function main(): Promise<void> {
+  // Read secrets from the private .env file (real environment variables win over it).
+  if (existsSync(".env")) process.loadEnvFile(".env");
   const config = loadConfig();
   setLogLevel(config.logLevel);
   const db = openDb(config.dbPath);
