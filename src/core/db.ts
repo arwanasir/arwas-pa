@@ -93,6 +93,40 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX idx_tasks_status ON tasks (status, due_at);
   `,
+  // 6: notes and journal, with full-text search (FTS5, stemming)
+  `
+  CREATE TABLE notes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    text TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'general',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE VIRTUAL TABLE notes_fts USING fts5(text, category, content='notes', content_rowid='id', tokenize='porter unicode61');
+  CREATE TRIGGER notes_ai AFTER INSERT ON notes BEGIN
+    INSERT INTO notes_fts(rowid, text, category) VALUES (new.id, new.text, new.category);
+  END;
+  CREATE TRIGGER notes_ad AFTER DELETE ON notes BEGIN
+    INSERT INTO notes_fts(notes_fts, rowid, text, category) VALUES ('delete', old.id, old.text, old.category);
+  END;
+  CREATE TRIGGER notes_au AFTER UPDATE ON notes BEGIN
+    INSERT INTO notes_fts(notes_fts, rowid, text, category) VALUES ('delete', old.id, old.text, old.category);
+    INSERT INTO notes_fts(rowid, text, category) VALUES (new.id, new.text, new.category);
+  END;
+
+  CREATE TABLE journal (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    text TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE VIRTUAL TABLE journal_fts USING fts5(text, content='journal', content_rowid='id', tokenize='porter unicode61');
+  CREATE TRIGGER journal_ai AFTER INSERT ON journal BEGIN
+    INSERT INTO journal_fts(rowid, text) VALUES (new.id, new.text);
+  END;
+  CREATE TRIGGER journal_ad AFTER DELETE ON journal BEGIN
+    INSERT INTO journal_fts(journal_fts, rowid, text) VALUES ('delete', old.id, old.text);
+  END;
+  `,
 ];
 
 export function openDb(path: string): Db {

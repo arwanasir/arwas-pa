@@ -4,6 +4,10 @@ import { registerReminderCommands } from "./modules/reminders/commands.js";
 import { runScheduledJobs } from "./core/jobs.js";
 import { TaskStore } from "./modules/tasks/store.js";
 import { registerTaskCommands } from "./modules/tasks/commands.js";
+import { NoteStore } from "./modules/notes/store.js";
+import { registerNoteCommands } from "./modules/notes/commands.js";
+import { JournalStore } from "./modules/journal/store.js";
+import { registerJournalCommands } from "./modules/journal/commands.js";
 import { AwayStore, type AwaySession } from "./modules/away/store.js";
 import { CATEGORY_LABEL, formatChatList, formatSummary } from "./modules/away/summary.js";
 import type { Config } from "./core/config.js";
@@ -21,6 +25,8 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
   const away = new AwayStore(db, store);
   const reminders = new ReminderStore(db);
   const tasks = new TaskStore(db);
+  const notes = new NoteStore(db);
+  const journal = new JournalStore(db);
   const now = () => Date.now();
 
   // ---- Welcome-back summary ----
@@ -198,7 +204,7 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
         "/status — see where things stand\n/autoreply on|off — instant kill switch\n" +
         "/setmsg <status> <text> — customise a reply\n/resetmsg <status>\n" +
         "/cooldown <minutes> — how often one chat may get an auto-reply\n" +
-        "/mode all|selected — who gets replies\n/remind <when and what> — or just write: remind me tomorrow at 10 AM to ...\n/reminders — see, complete or delete reminders\n/task <what, by when, #category> — or write: add task finish the report by friday #work\n/tasks [category|done|categories] · /overdue · /done <id>\n/chats — choose which private chats get replies\n/missed — who wrote while you were away\n/tag — mark chats as personal / work / other\n/groups — choose which groups get replies (or send /allowhere inside a group)\n/groupcooldown <minutes>\n\n" +
+        "/mode all|selected — who gets replies\n/remind <when and what> — or just write: remind me tomorrow at 10 AM to ...\n/reminders — see, complete or delete reminders\n/note <text #category> — or write: remember that I want to learn Redis\n/notes (#category, last week, search words) — find notes\n/journal <thought> (or /journal on to save everything you write) · /entries (yesterday, last week, words)\n/task <what, by when, #category> — or write: add task finish the report by friday #work\n/tasks (category, done, categories) · /overdue · /done <id>\n/chats — choose which private chats get replies\n/missed — who wrote while you were away\n/tag — mark chats as personal / work / other\n/groups — choose which groups get replies (or send /allowhere inside a group)\n/groupcooldown <minutes>\n\n" +
         "More features are coming soon.",
       { parse_mode: "Markdown" },
     ),
@@ -337,6 +343,9 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
 
   registerTaskCommands(owner, { store: tasks, now, tz: config.timezone });
   registerReminderCommands(owner, { store: reminders, now, tz: config.timezone });
+  registerNoteCommands(owner, { store: notes, now, tz: config.timezone });
+  // Journal mode catches every remaining plain message, so it must be registered last.
+  registerJournalCommands(owner, { store: journal, now, tz: config.timezone });
 
   bot.catch((err) => logger.error("Unhandled bot error", err.message));
   return { bot, tick: () => tick(bot.api) };
