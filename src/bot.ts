@@ -29,6 +29,8 @@ import { registerMonitorCommands } from "./modules/monitor/commands.js";
 import { ScheduledStore } from "./modules/scheduled/store.js";
 import { registerScheduledCommands } from "./modules/scheduled/commands.js";
 import type { ScheduledJobDeps } from "./modules/scheduled/send.js";
+import { createAiProvider } from "./modules/assistant/ai.js";
+import { registerMessageAssistant } from "./modules/msgassist/commands.js";
 import { registerAssistantCommands } from "./modules/assistant/commands.js";
 import { STATUSES, STATUS_EMOJI, isStatus, type Status } from "./modules/availability/statuses.js";
 
@@ -368,6 +370,8 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
     await ctx.answerCallbackQuery("Saved");
   });
 
+  // Forwarded messages must be handled before the reminder/task/note sentence rules see them.
+  registerMessageAssistant(owner, { ai: createAiProvider(config.ai), db });
   registerTaskCommands(owner, { store: tasks, now, tz: config.timezone });
   registerReminderCommands(owner, { store: reminders, now, tz: config.timezone });
   registerNoteCommands(owner, { store: notes, now, tz: config.timezone });

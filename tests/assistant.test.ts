@@ -53,10 +53,10 @@ describe("detectIntent", () => {
 
 describe("AI provider", () => {
   it("defaults to none and never needs a paid service", async () => {
-    const ai = createAiProvider(undefined);
+    const ai = createAiProvider();
     expect(ai.available).toBe(false);
     expect(await ai.complete("hi")).toBeNull();
-    expect(() => createAiProvider("somepaid")).toThrow();
+    expect(() => createAiProvider({ provider: "somepaid" })).toThrow();
   });
 });
 
