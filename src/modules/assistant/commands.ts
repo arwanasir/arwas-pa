@@ -41,6 +41,12 @@ const PAGES: Record<string, { label: string; text: string }> = {
       "/journal &lt;thought&gt; (or /journal on to save everything you write) · /entries (yesterday, words)\n" +
       "Say: <i>find notes about redis</i>",
   },
+  focus: {
+    label: "🎯 Focus",
+    text:
+      "<b>Focus mode</b>\n/focus 25m physics starts a session (default 25 minutes). I set you to busy so your auto-reply tells people you are focusing, and tell you when time is up.\n" +
+      "Add <code>quiet</code> to keep your status as it is: <code>/focus 1h thesis quiet</code>\n/focus (time left) · /focus stop · /focus stats\nSay: <i>focus for 45 minutes</i>, <i>stop focus</i>",
+  },
   briefing: {
     label: "☀️ Briefing",
     text: "<b>Daily briefing</b>\n/briefing for settings (time and sections), /briefing on|off, /briefing now\nSay: <i>what's my day look like?</i>",

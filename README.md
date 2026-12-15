@@ -70,6 +70,7 @@ Requires Node 22.13+ (uses the built-in SQLite, so no database server to install
 | `/note <text #category>` | Save a note, or write `remember that I want to learn Redis Streams` / `save this idea for my next project` |
 | `/notes`, `/notes #work`, `/notes last week`, `/notes redis streams`, `/notes categories` | List, filter by category / date, or search notes. Combine them: `/notes #ideas last month backend` |
 | `/pin <id>`, `/unpin <id>` | Mark a note important: pinned notes appear in your daily briefing (notes tagged `#important` are pinned automatically) |
+| `/focus 25m physics`, `/focus stop`, `/focus stats` | Focus mode (see below) |
 | `/briefing`, `/briefing now`, `/briefing on`, `/briefing off`, `/briefing time 7:30` | Daily briefing settings (buttons), send one now, turn it on/off, set the delivery time |
 | `/noteedit <id> <new text #category>` | Edit a note (only `#category` changes just the category) |
 | `/journal <thought>`, `/journal on`, `/journal off` | Add an entry; or turn on journal mode, where everything you write is saved |
@@ -115,6 +116,17 @@ Sentences it doesn't understand are ignored (or saved, if journal mode is on). I
 
 **AI:** nothing needs it. `modules/assistant/ai.ts` defines a pluggable `AiProvider` (default `none`) that later features such as the message assistant can use.
 I will ask you before adding any paid or hosted AI service.
+
+## Focus mode
+
+For study or deep work: `/focus 25m physics` (default 25 minutes, up to 12 hours; the label is optional).
+
+- Sets your status to **busy** for the session, so your normal busy auto-reply tells people you are focusing. If you are not online already, or you add `quiet` (`/focus 1h thesis quiet`), your status is left alone.
+- Reminders and task notices still reach you.
+- When time is up you get a message with today's total and buttons for another session or your stats.
+- `/focus` shows the time left, `/focus stop` ends it early (your status goes back to online, and only the time you really focused is counted), `/focus stats` shows today, the last 7 days, all time and your most-focused labels.
+- Plain sentences work too: `focus for 45 minutes`, `stop focus`, `focus stats`.
+- Only the label, start and length of each session are stored.
 
 ## Daily briefing
 
@@ -192,6 +204,7 @@ src/
   core/fts.ts         turns free text into safe full-text queries
   modules/tasks/      task parsing, storage, deadline notices, commands
   modules/assistant/  name and voice, sentence-to-command rules, help menu, AI provider interface
+  modules/focus/      focus sessions: parsing, storage and stats, end-of-session notice, commands
   modules/briefing/   daily briefing: settings store, message builder, scheduler, commands
   core/jobs.ts        the 30-second heartbeat (reminders + task notices + daily briefing)
   modules/reminders/  natural-language parsing, recurrence, storage, scheduler, commands
@@ -224,4 +237,5 @@ Deployment guide will be extended once more features land.
 5. ✅ Notes and journal (with search)
 5b. ✅ Daily briefing
 6. ✅ Assistant name, help menu, natural-language understanding (rule-based; AI provider interface ready)
-7. Focus mode, birthdays, website monitoring, scheduled messages, message assistant, smart search
+7. ✅ Focus mode
+8. Birthdays, website monitoring, scheduled messages, message assistant, smart search
