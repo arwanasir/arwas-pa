@@ -1,0 +1,96 @@
+import { InlineKeyboard, type Composer, type Context } from "grammy";
+import { detectIntent } from "./intents.js";
+import { greeting, intro, thanks } from "./persona.js";
+import { localParts } from "../../core/time.js";
+
+interface Deps {
+  name: string;
+  now: () => number;
+  tz: string;
+  /** Runs a slash command as if Arwa had typed it (used for plain-sentence requests). */
+  runCommand: (ctx: Context, command: string) => Promise<void>;
+}
+
+const PAGES: Record<string, { label: string; text: string }> = {
+  status: {
+    label: "📶 Availability",
+    text:
+      "<b>Availability and auto-replies</b>\n" +
+      "/online /offline /busy /studying /working /sleeping /vacation, add a time like <code>/studying 2h</code>\n" +
+      "Or say: <i>I'm studying for 2 hours</i>, <i>I'm back</i>\n" +
+      "/status · /autoreply on|off (kill switch) · /setmsg &lt;status&gt; &lt;text&gt; · /resetmsg · /cooldown · /mode all|selected · /chats\n" +
+      "/missed · /tag: who wrote while you were away",
+  },
+  reminders: {
+    label: "⏰ Reminders",
+    text:
+      "<b>Reminders</b>\n/remind &lt;when and what&gt; or just write: <i>remind me tomorrow at 10 AM to call the bank</i>\n" +
+      "Repeating: <i>remind me every Monday at 8 to ...</i>\n/reminders to see, complete, edit or delete",
+  },
+  tasks: {
+    label: "✅ Tasks",
+    text:
+      "<b>Tasks</b>\n/task &lt;what, by when, #category&gt; or write: <i>add task finish the report by friday #work</i>\n" +
+      "/tasks (category, done, categories) · /overdue · /done &lt;id&gt; · /taskedit &lt;id&gt; &lt;changes&gt;\nSay: <i>show my tasks</i>, <i>what's overdue</i>",
+  },
+  notes: {
+    label: "📝 Notes & journal",
+    text:
+      "<b>Notes and journal</b>\n/note &lt;text #category&gt; or write: <i>remember that I want to learn Redis</i>\n" +
+      "/notes (#category, last week, search words) · /noteedit · /pin &lt;id&gt; · /unpin &lt;id&gt;\n" +
+      "/journal &lt;thought&gt; (or /journal on to save everything you write) · /entries (yesterday, words)\n" +
+      "Say: <i>find notes about redis</i>",
+  },
+  briefing: {
+    label: "☀️ Briefing",
+    text: "<b>Daily briefing</b>\n/briefing for settings (time and sections), /briefing on|off, /briefing now\nSay: <i>what's my day look like?</i>",
+  },
+  groups: {
+    label: "👥 Groups",
+    text: "<b>Groups</b>\n/groups choose which groups I may reply in (or send /allowhere inside a group)\n/groupcooldown &lt;minutes&gt;\nIn allowed groups I reply only when someone mentions you or replies to you, and you're not online.",
+  },
+};
+
+export function helpKeyboard(): InlineKeyboard {
+  const kb = new InlineKeyboard();
+  const keys = Object.keys(PAGES);
+  keys.forEach((k, i) => {
+    kb.text(PAGES[k]!.label, `help:${k}`);
+    if (i % 2 === 1) kb.row();
+  });
+  return kb;
+}
+
+export function registerAssistantCommands(owner: Composer<Context>, d: Deps): void {
+  const menu = (ctx: Context) =>
+    ctx.reply("What do you need help with, Arwa? Tap a topic:", { reply_markup: helpKeyboard() });
+
+  owner.command("start", async (ctx) => {
+    await ctx.reply(intro(d.name), { parse_mode: "HTML" });
+    await menu(ctx);
+  });
+  owner.command("help", menu);
+
+  owner.callbackQuery(/^help:(\w+)$/, async (ctx) => {
+    const page = PAGES[(ctx.match as unknown as string[])[1]!];
+    if (!page) return ctx.answerCallbackQuery();
+    await ctx.editMessageText(page.text, {
+      parse_mode: "HTML",
+      reply_markup: new InlineKeyboard().text("⬅️ Back to menu", "help:menu"),
+    });
+    await ctx.answerCallbackQuery();
+  });
+  owner.callbackQuery("help:menu", async (ctx) => {
+    await ctx.editMessageText("What do you need help with, Arwa? Tap a topic:", { reply_markup: helpKeyboard() });
+    await ctx.answerCallbackQuery();
+  });
+
+  // Plain sentences. Anything we don't recognise falls through (journal mode, or silence).
+  owner.on("message:text", async (ctx, next) => {
+    const intent = detectIntent(ctx.msg.text);
+    if (!intent) return next();
+    if (intent.kind === "greeting") return void (await ctx.reply(greeting(d.name, localParts(d.now(), d.tz).hour)));
+    if (intent.kind === "thanks") return void (await ctx.reply(thanks()));
+    await d.runCommand(ctx, intent.command);
+  });
+}

@@ -42,6 +42,7 @@ Requires Node 22.13+ (uses the built-in SQLite, so no database server to install
 | `OWNER_ID` | yes | Your Telegram user id. Only you can control the bot; business connections from others are ignored. |
 | `DB_PATH` | no | SQLite file path (default `./data/assistant.db`) |
 | `LOG_LEVEL` | no | debug / info / warn / error |
+| `ASSISTANT_NAME` | no | What the assistant calls itself (default `Nova`) |
 | `TIMEZONE` | no | IANA time zone, e.g. `Africa/Addis_Ababa` (defaults to this computer's) |
 
 `.env` and `data/` are git-ignored.
@@ -90,6 +91,30 @@ sentences that are reminders, tasks or notes. Turn it off with `/journal off`.
 **Privacy:** unlike the message-tracking features, notes and journal entries are stored as text, because you asked me to keep them.
 They sit unencrypted in the SQLite file (`DB_PATH`), so keep that file private (it is git-ignored) and use disk encryption
 (BitLocker) on the machine that hosts the bot.
+
+## Talking to the assistant
+
+The assistant is called **Nova** by default (change it with `ASSISTANT_NAME`). It is friendly and short, and always talks to you as Arwa.
+`/start` introduces it and `/help` opens a **button menu** (Availability, Reminders, Tasks, Notes, Briefing, Groups).
+
+You do not have to use commands. Plain sentences work, using simple built-in rules (no AI, no cost, works offline):
+
+| You write | It does |
+|---|---|
+| `I'm studying for 2 hours`, `I'm busy`, `I'm going to sleep`, `I'm back` | changes your status |
+| `what's my status?` | `/status` |
+| `what's my day look like?` | `/briefing now` |
+| `show my tasks`, `what's overdue`, `list my reminders` | `/tasks`, `/overdue`, `/reminders` |
+| `who messaged me?` | `/missed` |
+| `find notes about redis`, `search my journal for exams` | searches |
+| `remind me ...`, `add task ...`, `remember that ...` | handled by the reminder, task and note modules |
+| `hello`, `thanks` | a friendly reply |
+
+Status changes only match when the whole sentence is a status request, so "I'm working on my thesis tonight" is **not** treated as a status change.
+Sentences it doesn't understand are ignored (or saved, if journal mode is on). It never guesses and never sends anything to other people.
+
+**AI:** nothing needs it. `modules/assistant/ai.ts` defines a pluggable `AiProvider` (default `none`) that later features such as the message assistant can use.
+I will ask you before adding any paid or hosted AI service.
 
 ## Daily briefing
 
@@ -166,6 +191,7 @@ src/
   modules/notes/, journal/  storage, FTS search, commands
   core/fts.ts         turns free text into safe full-text queries
   modules/tasks/      task parsing, storage, deadline notices, commands
+  modules/assistant/  name and voice, sentence-to-command rules, help menu, AI provider interface
   modules/briefing/   daily briefing: settings store, message builder, scheduler, commands
   core/jobs.ts        the 30-second heartbeat (reminders + task notices + daily briefing)
   modules/reminders/  natural-language parsing, recurrence, storage, scheduler, commands
@@ -197,5 +223,5 @@ Deployment guide will be extended once more features land.
 4. ✅ Tasks
 5. ✅ Notes and journal (with search)
 5b. ✅ Daily briefing
-6. Natural-language understanding (rule-based first, optional pluggable AI provider)
+6. ✅ Assistant name, help menu, natural-language understanding (rule-based; AI provider interface ready)
 7. Focus mode, birthdays, website monitoring, scheduled messages, message assistant, smart search

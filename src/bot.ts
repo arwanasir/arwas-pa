@@ -1,4 +1,5 @@
 import { Bot, InlineKeyboard, type Api } from "grammy";
+import type { Update } from "grammy/types";
 import { ReminderStore } from "./modules/reminders/store.js";
 import { registerReminderCommands } from "./modules/reminders/commands.js";
 import { runScheduledJobs } from "./core/jobs.js";
@@ -20,6 +21,7 @@ import { formatDuration, parseDuration } from "./core/duration.js";
 import { AvailabilityStore } from "./modules/availability/store.js";
 import { handleGroupMessage } from "./modules/availability/group.js";
 import { handleBusinessMessage } from "./modules/availability/business.js";
+import { registerAssistantCommands } from "./modules/assistant/commands.js";
 import { STATUSES, STATUS_EMOJI, isStatus, type Status } from "./modules/availability/statuses.js";
 
 export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promise<void> } {
@@ -204,19 +206,6 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
     );
   };
 
-  owner.command("start", (ctx) =>
-    ctx.reply(
-      "Hi Arwa! 👋 I'm your personal assistant.\n\n" +
-        "*Availability*\n/online /offline /busy /studying /working /sleeping /vacation — add a duration like `/studying 2h`\n" +
-        "/status — see where things stand\n/autoreply on|off — instant kill switch\n" +
-        "/setmsg <status> <text> — customise a reply\n/resetmsg <status>\n" +
-        "/cooldown <minutes> — how often one chat may get an auto-reply\n" +
-        "/mode all|selected — who gets replies\n/remind <when and what> — or just write: remind me tomorrow at 10 AM to ...\n/reminders — see, complete or delete reminders\n/note <text #category> — or write: remember that I want to learn Redis\n/notes (#category, last week, search words) — find notes\n/pin <id> — make a note important (shown in your briefing)\n/briefing — daily briefing settings, or /briefing now\n/journal <thought> (or /journal on to save everything you write) · /entries (yesterday, last week, words)\n/task <what, by when, #category> — or write: add task finish the report by friday #work\n/tasks (category, done, categories) · /overdue · /done <id>\n/chats — choose which private chats get replies\n/missed — who wrote while you were away\n/tag — mark chats as personal / work / other\n/groups — choose which groups get replies (or send /allowhere inside a group)\n/groupcooldown <minutes>\n\n" +
-        "More features are coming soon.",
-      { parse_mode: "Markdown" },
-    ),
-  );
-
   for (const s of STATUSES) {
     owner.command(s, async (ctx) => {
       const arg = ctx.match.trim();
@@ -352,6 +341,21 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
   registerReminderCommands(owner, { store: reminders, now, tz: config.timezone });
   registerNoteCommands(owner, { store: notes, now, tz: config.timezone });
   registerBriefingCommands(owner, { store: briefing, build: buildNow, now });
+  registerAssistantCommands(owner, {
+    name: config.assistantName,
+    now,
+    tz: config.timezone,
+    // Runs a slash command for a plain sentence by feeding it back through the bot as if typed.
+    runCommand: async (ctx, command) => {
+      const msg = ctx.msg;
+      if (!msg) return;
+      const word = command.split(" ")[0]!;
+      await bot.handleUpdate(({
+        ...ctx.update,
+        message: { ...msg, text: command, entities: [{ type: "bot_command", offset: 0, length: word.length }] },
+      }) as Update);
+    },
+  });
   // Journal mode catches every remaining plain message, so it must be registered last.
   registerJournalCommands(owner, { store: journal, now, tz: config.timezone });
 
