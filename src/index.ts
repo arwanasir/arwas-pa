@@ -41,6 +41,7 @@ async function main(): Promise<void> {
     { command: "online", description: "Go online" },
     { command: "offline", description: "Go offline" },
     { command: "busy", description: "Set busy" },
+    { command: "chatlang", description: "Reply in Arabic to chosen people" },
     { command: "class", description: "In class or an online session" },
     { command: "quiet", description: "Not in the mood to talk" },
     { command: "detox", description: "Off the internet for a while" },

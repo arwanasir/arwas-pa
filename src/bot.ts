@@ -33,7 +33,7 @@ import { createAiProvider } from "./modules/assistant/ai.js";
 import { registerMessageAssistant } from "./modules/msgassist/commands.js";
 import { registerSearch } from "./modules/search/commands.js";
 import { registerAssistantCommands } from "./modules/assistant/commands.js";
-import { STATUSES, STATUS_EMOJI, isStatus, type Status } from "./modules/availability/statuses.js";
+import { STATUSES, STATUS_EMOJI, isStatus, type ChatLang, type Status } from "./modules/availability/statuses.js";
 
 export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promise<void> } {
   const bot = new Bot(config.botToken);
@@ -383,6 +383,56 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
     if (!isStatus(name) || name === "online") return ctx.reply("Usage: /resetfollowup busy");
     store.resetFollowUp(name);
     return ctx.reply(`Restored the default ${name} follow-up message.`);
+  });
+
+  // ---- who gets Arabic (or Arabic then English) ----
+  const LANG_NEXT: Record<ChatLang, ChatLang> = { en: "ar_en", ar_en: "ar", ar: "en" };
+  const LANG_LABEL: Record<ChatLang, string> = { en: "🇬🇧 English", ar_en: "🌍 Arabic + English", ar: "🇸🇦 Arabic" };
+  const langView = (filter = "") => {
+    const f = filter.toLowerCase();
+    const chats = store.recentChats(30).filter((c) => !f || c.name.toLowerCase().includes(f) || (c.username ?? "").toLowerCase().includes(f)).slice(0, 10);
+    if (!chats.length) return { text: filter ? `I don't know anyone called "${filter}" yet. They need to have messaged you at least once.` : "No chats yet. Someone has to message you first, Arwa.", kb: undefined };
+    const langs = store.chatLangs();
+    const kb = new InlineKeyboard();
+    const lines = chats.map((c) => {
+      const l = langs.get(c.chat_id) ?? "en";
+      kb.text(`${c.name.slice(0, 16)} · ${LANG_LABEL[l]}`, `lang:${c.chat_id}`).row();
+      return `${c.name}: ${LANG_LABEL[l]}`;
+    });
+    return { text: `Which language should my auto-replies use for each person? Tap a name to change it.\n\n${lines.join("\n")}\n\nEveryone else gets English. Change the Arabic text with /setarabic.`, kb };
+  };
+  owner.command("chatlang", (ctx) => {
+    const v = langView(ctx.match.trim());
+    return ctx.reply(v.text, { reply_markup: v.kb });
+  });
+  owner.callbackQuery(/^lang:(-?\d+)$/, async (ctx) => {
+    const id = Number((ctx.match as unknown as string[])[1]);
+    const next = LANG_NEXT[store.getChatLang(id)];
+    store.setChatLang(id, next);
+    const v = langView();
+    await ctx.editMessageText(v.text, { reply_markup: v.kb });
+    await ctx.answerCallbackQuery(LANG_LABEL[next]);
+  });
+  // /setarabic busy <text>  ·  /setarabic followup busy <text>
+  owner.command("setarabic", (ctx) => {
+    const parts = ctx.match.trim().split(/\s+/);
+    const kind = parts[0] === "followup" ? "followup" : "message";
+    if (parts[0] === "followup") parts.shift();
+    const [name, ...rest] = parts;
+    const text = rest.join(" ").trim();
+    if (!name || !isStatus(name) || name === "online" || !text) return ctx.reply("Usage: /setarabic busy <Arabic text>\nFor the follow-up: /setarabic followup busy <Arabic text>\nStatuses: " + STATUSES.filter((s) => s !== "online").join(", "));
+    if (text.length > 1000) return ctx.reply("That message is a bit long. Please keep it under 1000 characters.");
+    store.setArabic(kind, name, text);
+    return ctx.reply(`Saved your Arabic ${kind === "followup" ? "follow-up" : "auto-reply"} for ${name}. ✨`);
+  });
+  owner.command("resetarabic", (ctx) => {
+    const parts = ctx.match.trim().split(/\s+/);
+    const kind = parts[0] === "followup" ? "followup" : "message";
+    if (parts[0] === "followup") parts.shift();
+    const name = parts[0] ?? "";
+    if (!isStatus(name) || name === "online") return ctx.reply("Usage: /resetarabic busy  or  /resetarabic followup busy");
+    store.resetArabic(kind, name);
+    return ctx.reply(`Restored the default Arabic ${kind === "followup" ? "follow-up" : "auto-reply"} for ${name}.`);
   });
 
   owner.command("mode", (ctx) => {

@@ -19,7 +19,7 @@ const PAGES: Record<string, { label: string; text: string }> = {
       "/online /offline /busy /studying /class /working /sleeping /quiet /detox /vacation, add a time like <code>/studying 2h</code>\n" +
       "Each status has its own auto-reply: busy, studying, in class or an online session (/class), working, sleeping, not in the mood to talk (/quiet), off the internet (/detox), offline, vacation. Change any with /setmsg.\n" +
       "Or say: <i>I'm studying for 2 hours</i>, <i>I'm in class</i>, <i>I'm not in the mood to talk</i>, <i>I'm taking an internet break</i>, <i>I'm back</i>\n" +
-      "/status · /autoreply on|off (kill switch) · /setmsg &lt;status&gt; &lt;text&gt; · /resetmsg · /followup · /setfollowup &lt;status&gt; &lt;text&gt; · /cooldown · /mode all|selected · /chats\n" +
+      "/status · /autoreply on|off (kill switch) · /setmsg &lt;status&gt; &lt;text&gt; · /resetmsg · /followup · /setfollowup &lt;status&gt; &lt;text&gt; · /chatlang (Arabic or Arabic + English for chosen people) · /setarabic &lt;status&gt; &lt;text&gt; · /cooldown · /mode all|selected · /chats\n" +
       "/missed · /tag: who wrote while you were away",
   },
   reminders: {

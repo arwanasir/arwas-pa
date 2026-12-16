@@ -56,6 +56,8 @@ Requires Node 22.13+ (uses the built-in SQLite, so no database server to install
 | `/status` | Current status, switches, current auto-reply |
 | `/autoreply on\|off` | Master kill switch for all auto-replies |
 | `/setmsg <status> <text>` / `/resetmsg <status>` | Customise or restore a status message |
+| `/chatlang` | Choose per person whether auto-replies are in English (default), Arabic + English (Arabic first) or Arabic only. Tap a name to cycle |
+| `/setarabic <status> <text>`, `/setarabic followup <status> <text>`, `/resetarabic ...` | Your own Arabic auto-reply and follow-up texts (defaults are built in). The Arabic text is used for people you chose in `/chatlang`; the English text is still your `/setmsg` one |
 | `/cooldown <minutes>` | How long after the first auto-reply a person must wait before they can get the follow-up message (default 10) |
 | `/followup`, `/followup on\|off`, `/setfollowup <status> <text>`, `/resetfollowup <status>` | The different second message for someone who writes again while your status is unchanged |
 | `/mode all\|selected` | Reply to everyone except excluded, or only to chats you include |

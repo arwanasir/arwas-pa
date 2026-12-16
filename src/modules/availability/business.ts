@@ -68,7 +68,8 @@ export async function handleBusinessMessage(msg: IncomingBusinessMessage, d: Bus
   if (!decision.reply) return { replied: false, reason: decision.reason };
   if (!conn.can_reply) return { replied: false, reason: "no permission to reply" };
 
-  await d.sendReply(msg.businessConnectionId, chatId, decision.text);
+  const text = store.localize(chatId, state.status, stage.count === 0 ? "message" : "followup", decision.text);
+  await d.sendReply(msg.businessConnectionId, chatId, text);
   store.markReplied(chatId, now, state.since);
   return { replied: true };
 }
