@@ -1,5 +1,5 @@
 import type { Db } from "../../core/db.js";
-import { DEFAULT_FOLLOWUPS, DEFAULT_MESSAGES, isStatus, type Status } from "./statuses.js";
+import { ARABIC_FOLLOWUPS, ARABIC_MESSAGES, DEFAULT_FOLLOWUPS, DEFAULT_MESSAGES, isStatus, type ChatLang, type Status } from "./statuses.js";
 
 export interface StatusState {
   status: Status;
@@ -141,6 +141,38 @@ export class AvailabilityStore {
            episode = excluded.episode`,
       )
       .run(chatId, now, episode);
+  }
+
+  // ---- reply language per person ----
+  getChatLang(chatId: number): ChatLang {
+    const r = this.db.prepare("SELECT lang FROM chat_lang WHERE chat_id = ?").get(chatId) as { lang: ChatLang } | undefined;
+    return r?.lang ?? "en";
+  }
+  setChatLang(chatId: number, lang: ChatLang): void {
+    if (lang === "en") this.db.prepare("DELETE FROM chat_lang WHERE chat_id = ?").run(chatId);
+    else this.db.prepare("INSERT INTO chat_lang (chat_id, lang) VALUES (?, ?) ON CONFLICT(chat_id) DO UPDATE SET lang = excluded.lang").run(chatId, lang);
+  }
+  chatLangs(): Map<number, ChatLang> {
+    const rows = this.db.prepare("SELECT chat_id, lang FROM chat_lang").all() as { chat_id: number; lang: ChatLang }[];
+    return new Map(rows.map((r) => [r.chat_id, r.lang]));
+  }
+  getArabic(kind: "message" | "followup", status: Exclude<Status, "online">): string {
+    const r = this.db.prepare("SELECT text FROM status_texts_ar WHERE kind = ? AND status = ?").get(kind, status) as { text: string } | undefined;
+    return r?.text ?? (kind === "message" ? ARABIC_MESSAGES[status] : ARABIC_FOLLOWUPS[status]);
+  }
+  setArabic(kind: "message" | "followup", status: Exclude<Status, "online">, text: string): void {
+    this.db.prepare("INSERT INTO status_texts_ar (kind, status, text) VALUES (?, ?, ?) ON CONFLICT(kind, status) DO UPDATE SET text = excluded.text").run(kind, status, text);
+  }
+  resetArabic(kind: "message" | "followup", status: Exclude<Status, "online">): void {
+    this.db.prepare("DELETE FROM status_texts_ar WHERE kind = ? AND status = ?").run(kind, status);
+  }
+  /** Turns the English text we were going to send into this person's language (Arabic, or Arabic then English). */
+  localize(chatId: number, status: Status, kind: "message" | "followup", english: string): string {
+    if (status === "online") return english;
+    const lang = this.getChatLang(chatId);
+    if (lang === "en") return english;
+    const ar = this.getArabic(kind, status);
+    return lang === "ar" ? ar : `${ar}\n\n${english}`;
   }
 
   // ---- follow-up messages ----

@@ -183,6 +183,16 @@ const MIGRATIONS: string[] = [
   ALTER TABLE auto_reply_log ADD COLUMN episode INTEGER NOT NULL DEFAULT 0;
   CREATE TABLE status_followups (status TEXT PRIMARY KEY, text TEXT NOT NULL);
   `,
+  // 12: per-person reply language (Arabic, or Arabic then English) and your own Arabic texts
+  `
+  CREATE TABLE chat_lang (chat_id INTEGER PRIMARY KEY, lang TEXT NOT NULL CHECK (lang IN ('ar','ar_en')));
+  CREATE TABLE status_texts_ar (
+    kind TEXT NOT NULL CHECK (kind IN ('message','followup')),
+    status TEXT NOT NULL,
+    text TEXT NOT NULL,
+    PRIMARY KEY (kind, status)
+  );
+  `,
 ];
 
 export function openDb(path: string): Db {
