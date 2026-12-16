@@ -7,3 +7,5 @@ data/*
 !data/.gitkeep
 *.db
 *.db-*
+backups/
+logs/

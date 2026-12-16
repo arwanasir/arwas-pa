@@ -58,6 +58,7 @@ Requires Node 22.13+ (uses the built-in SQLite, so no database server to install
 | `/setmsg <status> <text>` / `/resetmsg <status>` | Customise or restore a status message |
 | `/chatlang` | Choose per person whether auto-replies are in English (default), Arabic + English (Arabic first) or Arabic only. Tap a name to cycle |
 | `/setarabic <status> <text>`, `/setarabic followup <status> <text>`, `/resetarabic ...` | Your own Arabic auto-reply and follow-up texts (defaults are built in). The Arabic text is used for people you chose in `/chatlang`; the English text is still your `/setmsg` one |
+| `npm run backup` | (terminal) Saves a safe copy of your database to `backups/` |
 | `/cooldown <minutes>` | How long after the first auto-reply a person must wait before they can get the follow-up message (default 10) |
 | `/followup`, `/followup on\|off`, `/setfollowup <status> <text>`, `/resetfollowup <status>` | The different second message for someone who writes again while your status is unchanged |
 | `/mode all\|selected` | Reply to everyone except excluded, or only to chats you include |
@@ -294,12 +295,19 @@ New features become new folders under `src/modules/` with their own tables added
 - **Privacy**: auto-reply logic stores only chat ids, display names and timestamps. Message text is never stored or logged.
 - The decision logic is a pure function so every rule is unit tested.
 
-## Deployment (free options)
+## Deployment (keeping it running 24/7)
 
-The bot must run continuously with a persistent disk for the SQLite file. Options: your own PC/Raspberry Pi
-(free, simplest to start), Oracle Cloud Always Free VM, or Fly.io (check current free allowance first).
-Use `npm run build` then run `node dist/index.js` under a process manager (pm2 or systemd) with the env variables set.
-Deployment guide will be extended once more features land.
+The assistant only works while the program is running on a computer that is awake and online. The full guide is in **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**: choosing where to run it (your own PC without sleep, a spare computer or Raspberry Pi, a free cloud VM, Docker), starting it automatically with pm2, systemd or Windows Task Scheduler, backups (`npm run backup`), updating, a security checklist and troubleshooting.
+
+Quick start on the machine that will run it:
+
+```
+npm ci
+npm run build
+npm start
+```
+
+Only one copy may run per bot token. Files: `deploy/ecosystem.config.cjs` (pm2), `deploy/arwas-pa.service` (systemd), `deploy/windows-task.ps1` (Task Scheduler, untested), `Dockerfile` (untested).
 
 ## Roadmap
 
@@ -315,4 +323,4 @@ Deployment guide will be extended once more features land.
 9. ✅ Scheduled messages (with approval)
 10. ✅ Message assistant (explain, translate, reply, rewrite)
 11. ✅ Smart search (`/find`, `/ask`)
-12. Deployment guide (always-on hosting)
+12. ✅ Deployment guide (pm2, systemd, Task Scheduler, Docker, backups)
