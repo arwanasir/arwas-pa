@@ -332,7 +332,7 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
     const [name, ...rest] = ctx.match.trim().split(/\s+/);
     const text = rest.join(" ").trim();
     if (!name || !isStatus(name) || name === "online" || !text) {
-      return ctx.reply("Usage: `/setmsg busy I'll reply tonight!`\nStatuses: offline, busy, studying, working, sleeping, vacation", {
+      return ctx.reply("Usage: `/setmsg busy I'll reply tonight!`\nStatuses: offline, busy, studying, class, working, sleeping, quiet, detox, vacation", {
         parse_mode: "Markdown",
       });
     }
@@ -373,7 +373,7 @@ export function createBot(config: Config, db: Db): { bot: Bot; tick: () => Promi
   owner.command("setfollowup", (ctx) => {
     const [name, ...rest] = ctx.match.trim().split(/\s+/);
     const text = rest.join(" ").trim();
-    if (!name || !isStatus(name) || name === "online" || !text) return ctx.reply("Usage: /setfollowup busy Arwa is still busy, I'll remind her to reply!\nStatuses: offline, busy, studying, working, sleeping, vacation");
+    if (!name || !isStatus(name) || name === "online" || !text) return ctx.reply("Usage: /setfollowup busy Arwa is still busy, I'll remind her to reply!\nStatuses: offline, busy, studying, class, working, sleeping, quiet, detox, vacation");
     if (text.length > 1000) return ctx.reply("That message is a bit long. Please keep it under 1000 characters.");
     store.setFollowUp(name, text);
     return ctx.reply(`Saved your ${name} follow-up message. ✨`);

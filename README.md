@@ -52,7 +52,7 @@ Requires Node 22.13+ (uses the built-in SQLite, so no database server to install
 
 | Command | Does |
 |---|---|
-| `/online /offline /busy /studying /working /sleeping /vacation` | Set status. Add a duration, e.g. `/studying 2h` (reverts to online automatically) |
+| `/online /offline /busy /studying /class /working /sleeping /quiet /detox /vacation` | Set status. Add a duration, e.g. `/studying 2h` (reverts to online automatically). `/class` = in class or an online session, `/quiet` = not in the mood to talk, `/detox` = off the internet. Every status except online has its own auto-reply and follow-up (`/setmsg`, `/setfollowup`). You can also say "I'm in class", "I'm not in the mood to talk", "I'm taking an internet break" |
 | `/status` | Current status, switches, current auto-reply |
 | `/autoreply on\|off` | Master kill switch for all auto-replies |
 | `/setmsg <status> <text>` / `/resetmsg <status>` | Customise or restore a status message |
