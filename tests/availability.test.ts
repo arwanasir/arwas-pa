@@ -3,7 +3,7 @@ import { openDb } from "../src/core/db.js";
 import { AvailabilityStore } from "../src/modules/availability/store.js";
 import { decideAutoReply, type ReplyContext } from "../src/modules/availability/decide.js";
 import { handleBusinessMessage } from "../src/modules/availability/business.js";
-import { DEFAULT_FOLLOWUPS, DEFAULT_MESSAGES } from "../src/modules/availability/statuses.js";
+import { STATUSES, DEFAULT_FOLLOWUPS, DEFAULT_MESSAGES } from "../src/modules/availability/statuses.js";
 
 const OWNER = 111;
 const base: ReplyContext = {
@@ -41,6 +41,32 @@ describe("decideAutoReply", () => {
   it("replies again after cooldown, and in selected mode when included", () => {
     expect(decideAutoReply({ ...base, lastReplyAt: 1_000_000 - 61_000 }).reply).toBe(true);
     expect(decideAutoReply({ ...base, mode: "selected", chatRule: "include" }).reply).toBe(true);
+  });
+});
+
+describe("every status has its own messages", () => {
+  it("has a different auto-reply and follow-up for each status except online", () => {
+    const statuses = STATUSES.filter((s) => s !== "online");
+    expect(statuses).toEqual(["offline", "busy", "studying", "class", "working", "sleeping", "quiet", "detox", "vacation"]);
+    expect(new Set(statuses.map((s) => DEFAULT_MESSAGES[s])).size).toBe(statuses.length);
+    expect(new Set(statuses.map((s) => DEFAULT_FOLLOWUPS[s])).size).toBe(statuses.length);
+    expect(DEFAULT_MESSAGES.class).toMatch(/class|session/);
+    expect(DEFAULT_MESSAGES.quiet).toMatch(/mood to talk/);
+    expect(DEFAULT_MESSAGES.detox).toMatch(/internet/);
+  });
+  it("replies for each new status", async () => {
+    for (const s of ["class", "quiet", "detox"] as const) {
+      const db = openDb(":memory:");
+      const store = new AvailabilityStore(db);
+      store.saveConnection("c1", OWNER, true, true);
+      store.setStatus(s, 1000, null);
+      const sent: string[] = [];
+      await handleBusinessMessage(
+        { businessConnectionId: "c1", chat: { id: 5, type: "private", first_name: "Sam" }, from: { id: 5, is_bot: false } },
+        { store, ownerId: OWNER, now: () => 5000, sendReply: async (_c, _i, text) => void sent.push(text) },
+      );
+      expect(sent).toEqual([DEFAULT_MESSAGES[s]]);
+    }
   });
 });
 

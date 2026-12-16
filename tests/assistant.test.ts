@@ -11,6 +11,20 @@ const cmd = (s: string) => {
 };
 
 describe("detectIntent", () => {
+  it("understands the class, quiet and detox statuses", () => {
+    expect(cmd("I'm in class")).toBe("/class");
+    expect(cmd("I'm attending an online session for 2 hours")).toBe("/class 2h");
+    expect(cmd("i am in a lecture")).toBe("/class");
+    expect(cmd("I'm not in the mood to talk")).toBe("/quiet");
+    expect(cmd("I'm not in the mood to talk for 3 hours")).toBe("/quiet 3h");
+    expect(cmd("I don't feel like talking")).toBe("/quiet");
+    expect(cmd("do not disturb")).toBe("/quiet");
+    expect(cmd("I'm taking an internet break for 1 day")).toBe("/detox 1d");
+    expect(cmd("I'm going off the internet")).toBe("/detox");
+    expect(cmd("I'm having a digital detox")).toBe("/detox");
+    expect(cmd("I'm in the mood for pizza")).toBeNull();
+  });
+
   it("changes status from natural sentences", () => {
     expect(cmd("I'm studying for 2 hours")).toBe("/studying 2h");
     expect(cmd("i am busy")).toBe("/busy");

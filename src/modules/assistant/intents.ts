@@ -12,7 +12,7 @@ export type Intent =
 
 const STATUS_WORDS: Record<string, string> = {
   online: "online", back: "online", offline: "offline", busy: "busy", studying: "studying", study: "studying",
-  working: "working", work: "working", sleeping: "sleeping", sleep: "sleeping", vacation: "vacation", holiday: "vacation",
+  working: "working", work: "working", sleeping: "sleeping", sleep: "sleeping", class: "class", quiet: "quiet", detox: "detox", vacation: "vacation", holiday: "vacation",
 };
 
 function durationFrom(text: string): string | null | undefined {
@@ -59,8 +59,26 @@ export function detectIntent(raw: string): Intent | null {
   if (/^(what'?s my status|what is my status|am i online|am i offline|my status|status)$/.test(t)) return { kind: "command", command: "/status" };
   if (/^(i'?m|i am) back$|^back online$/.test(t)) return { kind: "command", command: "/online" };
 
+  // phrases that do not name the status word directly
+  const PHRASES: [RegExp, string][] = [
+    [/^(?:i'?m|i am|i will be|i'?ll be)\s+(?:now\s+)?(?:in|attending|joining|going to)\s+(?:a\s+|an\s+|my\s+)?(?:classes|class|lectures?|lessons?|online (?:classes|class|sessions?|lectures?)|sessions?|zoom (?:class|session|lecture))\b(.*)$/, "class"],
+    [/^(?:i'?m|i am)\s+(?:now\s+)?not\s+(?:in the mood|up for (?:talking|chatting|texting))(?:\s+(?:to talk|for talking|to chat|to text))?\b(.*)$/, "quiet"],
+    [/^(?:i do not|i don'?t) feel like (?:talking|chatting|texting)\b(.*)$/, "quiet"],
+    [/^(?:do not|don'?t) disturb(?: me)?\b(.*)$/, "quiet"],
+    [/^(?:i'?m|i am|i will be|i'?ll be)\s+(?:now\s+)?(?:taking|having|on|doing)\s+(?:a\s+|an\s+)?(?:internet|digital|social media|phone)?\s*(?:break|detox)\b(.*)$/, "detox"],
+    [/^(?:i'?m|i am|i'?ll be)\s+(?:going\s+)?off (?:the )?(?:internet|net|social media|phone)\b(.*)$/, "detox"],
+  ];
+  for (const [re, status] of PHRASES) {
+    const p = t.match(re);
+    if (!p) continue;
+    const rest = (p[1] ?? "").trim();
+    if (!rest) return { kind: "command", command: "/" + status };
+    const d = durationFrom(rest);
+    return d ? { kind: "command", command: "/" + status + " " + d } : null;
+  }
+
   const set = t.match(
-    /^(?:i'?m|i am|i will be|i'?ll be|set me|set my status to|mark me(?: as)?|going|i'?m going|i am going)\s+(?:to\s+|now\s+|on\s+)?(?:be\s+)?(online|offline|busy|studying|study|working|work|sleeping|sleep|vacation|holiday)\b(.*)$/,
+    /^(?:i'?m|i am|i will be|i'?ll be|set me|set my status to|mark me(?: as)?|going|i'?m going|i am going)\s+(?:to\s+|now\s+|on\s+)?(?:be\s+)?(online|offline|busy|studying|study|working|work|sleeping|sleep|vacation|holiday|quiet|detox)\b(.*)$/,
   );
   if (set) {
     const status = STATUS_WORDS[set[1]!]!;
